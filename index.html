@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slideck - Voice Presentation Controller</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+    <div id="setup-panel">
+        <h1>Slideck Setup</h1>
+
+        <div class="card">
+            <h3>1. Define Voice Triggers</h3>
+            <input type="text" id="next-input" placeholder="e.g., let's move on to next slide">
+            <button id="add-next-btn">Add 'Next' Phrase</button>
+            <ul id="next-list"></ul>
+
+            <input type="text" id="prev-input" placeholder="e.g., in the previous slide">
+            <button id="add-prev-btn">Add 'Previous' Phrase</button>
+            <ul id="prev-list"></ul>
+        </div>
+
+        <div class="card">
+            <h3>2. Upload Presentation (PDF)</h3>
+            <input type="file" id="file-input" accept="application/pdf">
+        </div>
+
+        <button id="present-btn" disabled>Start Presentation</button>
+    </div>
+
+    <div id="presentation-stage" class="hidden">
+        <div id="status-bar">
+            <span id="mic-status">Mic: Off</span>
+            <span id="heard-text">Waiting for speech...</span>
+            <span id="slide-counter">Slide 0 / 0</span>
+            <button id="exit-btn">Exit</button>
+        </div>
+        <canvas id="slide-canvas"></canvas>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
