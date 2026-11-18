@@ -48,3 +48,40 @@ document.getElementById('add-prev-btn').addEventListener('click', () => {
 });
 
 renderLists();
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+document.getElementById('file-input').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const arrayBuffer = await file.arrayBuffer();
+    state.pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    state.totalPages = state.pdfDoc.numPages;
+    state.currentPage = 1;
+    document.getElementById('present-btn').disabled = false;
+});
+
+async function renderSlide(pageNum) {
+    const page = await state.pdfDoc.getPage(pageNum);
+    const viewport = page.getViewport({ scale: 1.5 });
+    const canvas = document.getElementById('slide-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+    document.getElementById('slide-counter').textContent = `Slide ${state.currentPage} / ${state.totalPages}`;
+}
+
+function nextSlide() {
+    if (state.currentPage < state.totalPages) {
+        state.currentPage++;
+        renderSlide(state.currentPage);
+    }
+}
+
+function prevSlide() {
+    if (state.currentPage > 1) {
+        state.currentPage--;
+        renderSlide(state.currentPage);
+    }
+}
