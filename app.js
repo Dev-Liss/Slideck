@@ -85,3 +85,23 @@ function prevSlide() {
         renderSlide(state.currentPage);
     }
 }
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recognition = new SpeechRecognition();
+
+recognition.continuous = true;
+recognition.interimResults = true;
+recognition.lang = "en-US";
+
+recognition.onstart = () => {
+    document.getElementById('mic-status').textContent = "Mic: Listening 🟢";
+};
+
+recognition.onend = () => {
+    if (state.isPresenting) {
+        recognition.start();
+    } else {
+        document.getElementById('mic-status').textContent = "Mic: Off 🔴";
+    }
+};
+
