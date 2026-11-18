@@ -105,3 +105,44 @@ recognition.onend = () => {
     }
 };
 
+recognition.onresult = (event) => {
+    const now = Date.now();
+    if (now - state.lastTriggerTime < 2500) return;
+
+    let liveTranscript = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+        liveTranscript += event.results[i][0].transcript.toLowerCase();
+    }
+
+    const cleanTranscript = liveTranscript.replace(/[.,!?]/g, "");
+    document.getElementById('heard-text').textContent = `Heard: "${cleanTranscript}"`;
+
+    const matchedNext = state.nextPhrases.some(phrase => cleanTranscript.includes(phrase));
+    const matchedPrev = state.prevPhrases.some(phrase => cleanTranscript.includes(phrase));
+
+    if (matchedNext) {
+        state.lastTriggerTime = now;
+        nextSlide();
+    } else if (matchedPrev) {
+        state.lastTriggerTime = now;
+        prevSlide();
+    }
+};
+
+document.getElementById('present-btn').addEventListener('click', () => {
+    state.isPresenting = true;
+    document.getElementById('setup-panel').classList.add('hidden');
+    document.getElementById('presentation-stage').classList.remove('hidden');
+    renderSlide(state.currentPage);
+    recognition.start();
+});
+
+document.getElementById('exit-btn').addEventListener('click', () => {
+    state.isPresenting = false;
+    recognition.stop();
+    document.getElementById('presentation-stage').classList.add('hidden');
+    document.getElementById('setup-panel').classList.remove('hidden');
+});
+
+
+
