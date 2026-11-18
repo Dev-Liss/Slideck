@@ -48,3 +48,15 @@ body {
   max-width: 95vw;
   max-height: 85vh;
 }
+
+#slide-counter {
+  transition: color 0.2s ease, background-color 0.2s ease;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.flash-green {
+  color: #4caf50;
+  background-color: rgba(76, 175, 80, 0.2);
+  font-weight: bold;
+}
