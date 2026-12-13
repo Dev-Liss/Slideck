@@ -39,12 +39,15 @@ const state = {
     lastTriggerTime: 0,
     isRendering: false,
     renderTask: null,
-    pendingPage: null
+    pendingPage: null,
+    speechActive: false,
+    speechFatalError: false
 };
 
 // === DOM References ===
 const els = {
     setupPanel: document.getElementById("setup-panel"),
+    browserWarning: document.getElementById("browser-warning"),
     stage: document.getElementById("presentation-stage"),
     nextInput: document.getElementById("next-input"),
     prevInput: document.getElementById("prev-input"),
@@ -427,49 +430,115 @@ function prevSlide() {
 
 // === Speech Recognition ===
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const recognition = new SpeechRecognition();
+const isSpeechSupported = Boolean(SpeechRecognition);
+const recognition = isSpeechSupported ? new SpeechRecognition() : null;
 
-recognition.continuous = true;
-recognition.interimResults = true;
-recognition.lang = "en-US";
+function setMicStatus(text, variant = "") {
+    els.micStatus.textContent = text;
+    els.micStatus.classList.remove("mic-error", "mic-unavailable");
+    if (variant) {
+        els.micStatus.classList.add(variant);
+    }
+}
 
-recognition.onstart = () => {
-    els.micStatus.textContent = "Mic: Listening 🟢";
-};
-
-recognition.onend = () => {
-    if (state.isPresenting) {
+function startRecognition() {
+    if (!recognition || !state.isPresenting || state.speechFatalError || state.speechActive) {
+        return;
+    }
+    try {
         recognition.start();
-    } else {
-        els.micStatus.textContent = "Mic: Off 🔴";
+    } catch (err) {
+        if (err && err.name !== "InvalidStateError") {
+            console.error("Failed to start speech recognition:", err);
+            state.speechFatalError = true;
+            setMicStatus("Mic: Could Not Start 🔴", "mic-error");
+            els.heardText.textContent = "Voice disabled — use ← / → arrow keys";
+        }
     }
-};
+}
 
-recognition.onresult = (event) => {
-    const now = Date.now();
-    if (now - state.lastTriggerTime < TRIGGER_COOLDOWN_MS) return;
-
-    let liveTranscript = "";
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-        liveTranscript += event.results[i][0].transcript;
+function stopRecognition() {
+    if (!recognition) return;
+    try {
+        recognition.stop();
+    } catch (err) {
+        console.warn("Failed to stop speech recognition:", err);
     }
+}
 
-    const cleanTranscript = normalizePhrase(liveTranscript);
-    els.heardText.textContent = `Heard: "${cleanTranscript}"`;
+if (!isSpeechSupported) {
+    els.browserWarning.textContent =
+        "Voice control isn't supported in this browser (use Chrome or Edge for voice triggers). You can still upload a PDF and present using the Left/Right arrow keys.";
+    els.browserWarning.classList.remove("hidden");
+    setMicStatus("Mic: Unavailable (Keyboard Only)", "mic-unavailable");
+    els.heardText.textContent = "Use ← / → arrow keys to navigate";
+} else {
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = "en-US";
 
-    const matchedNext = state.nextPhrases.some((phrase) => cleanTranscript.includes(phrase));
-    const matchedPrev = state.prevPhrases.some((phrase) => cleanTranscript.includes(phrase));
+    recognition.onstart = () => {
+        state.speechActive = true;
+        setMicStatus("Mic: Listening 🟢");
+    };
 
-    if (matchedNext) {
-        state.lastTriggerTime = now;
-        nextSlide();
-        flashSlideCounter();
-    } else if (matchedPrev) {
-        state.lastTriggerTime = now;
-        prevSlide();
-        flashSlideCounter();
-    }
-};
+    recognition.onerror = (event) => {
+        const errorCode = event.error;
+        if (errorCode === "no-speech" || errorCode === "aborted") {
+            return;
+        }
+
+        state.speechFatalError = true;
+        if (errorCode === "not-allowed" || errorCode === "service-not-allowed") {
+            setMicStatus("Mic: Permission Denied 🔴", "mic-error");
+            els.heardText.textContent = "Voice disabled — use ← / → arrow keys";
+        } else if (errorCode === "audio-capture") {
+            setMicStatus("Mic: No Microphone Found 🔴", "mic-error");
+            els.heardText.textContent = "Voice disabled — use ← / → arrow keys";
+        } else if (errorCode === "network") {
+            setMicStatus("Mic: Network Error 🔴", "mic-error");
+            els.heardText.textContent = "Speech requires internet — use ← / → arrow keys";
+        } else {
+            setMicStatus(`Mic: Error (${errorCode}) 🔴`, "mic-error");
+            els.heardText.textContent = "Voice disabled — use ← / → arrow keys";
+        }
+    };
+
+    recognition.onend = () => {
+        state.speechActive = false;
+        if (state.isPresenting && !state.speechFatalError) {
+            startRecognition();
+        } else if (!state.isPresenting) {
+            setMicStatus("Mic: Off 🔴");
+        }
+    };
+
+    recognition.onresult = (event) => {
+        const now = Date.now();
+        if (now - state.lastTriggerTime < TRIGGER_COOLDOWN_MS) return;
+
+        let liveTranscript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            liveTranscript += event.results[i][0].transcript;
+        }
+
+        const cleanTranscript = normalizePhrase(liveTranscript);
+        els.heardText.textContent = `Heard: "${cleanTranscript}"`;
+
+        const matchedNext = state.nextPhrases.some((phrase) => cleanTranscript.includes(phrase));
+        const matchedPrev = state.prevPhrases.some((phrase) => cleanTranscript.includes(phrase));
+
+        if (matchedNext) {
+            state.lastTriggerTime = now;
+            nextSlide();
+            flashSlideCounter();
+        } else if (matchedPrev) {
+            state.lastTriggerTime = now;
+            prevSlide();
+            flashSlideCounter();
+        }
+    };
+}
 
 function flashSlideCounter() {
     els.slideCounter.classList.add("flash-green");
@@ -490,18 +559,25 @@ document.addEventListener("keydown", (e) => {
 
 els.presentBtn.addEventListener("click", () => {
     state.isPresenting = true;
+    state.speechFatalError = false;
     els.setupPanel.classList.add("hidden");
     els.stage.classList.remove("hidden");
+    if (isSpeechSupported) {
+        els.heardText.textContent = "Waiting for speech...";
+    } else {
+        setMicStatus("Mic: Unavailable (Keyboard Only)", "mic-unavailable");
+        els.heardText.textContent = "Use ← / → arrow keys to navigate";
+    }
     if (els.stage.requestFullscreen) {
         els.stage.requestFullscreen();
     }
     renderSlide(state.currentPage);
-    recognition.start();
+    startRecognition();
 });
 
 els.exitBtn.addEventListener("click", () => {
     state.isPresenting = false;
-    recognition.stop();
+    stopRecognition();
     if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen();
     }
