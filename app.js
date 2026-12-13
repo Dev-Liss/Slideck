@@ -41,7 +41,8 @@ const state = {
     renderTask: null,
     pendingPage: null,
     speechActive: false,
-    speechFatalError: false
+    speechFatalError: false,
+    enteredFullscreen: false
 };
 
 // === DOM References ===
@@ -547,40 +548,101 @@ function flashSlideCounter() {
     }, 500);
 }
 
-// === Presentation Controls & Event Listeners ===
-document.addEventListener("keydown", (e) => {
-    if (!state.isPresenting) return;
-    if (e.key === "ArrowRight") {
-        nextSlide();
-    } else if (e.key === "ArrowLeft") {
-        prevSlide();
-    }
-});
+// === Presentation Lifecycle & Event Listeners ===
+async function enterPresentation() {
+    if (!state.pdfDoc || state.isPresenting) return;
 
-els.presentBtn.addEventListener("click", () => {
     state.isPresenting = true;
     state.speechFatalError = false;
+    state.lastTriggerTime = 0;
+    state.enteredFullscreen = false;
+
     els.setupPanel.classList.add("hidden");
     els.stage.classList.remove("hidden");
+
     if (isSpeechSupported) {
+        setMicStatus("Mic: Starting...");
         els.heardText.textContent = "Waiting for speech...";
     } else {
         setMicStatus("Mic: Unavailable (Keyboard Only)", "mic-unavailable");
         els.heardText.textContent = "Use ← / → arrow keys to navigate";
     }
-    if (els.stage.requestFullscreen) {
-        els.stage.requestFullscreen();
-    }
+
+    const fullscreenPromise = els.stage.requestFullscreen
+        ? els.stage.requestFullscreen()
+        : Promise.resolve();
+
     renderSlide(state.currentPage);
     startRecognition();
-});
 
-els.exitBtn.addEventListener("click", () => {
-    state.isPresenting = false;
-    stopRecognition();
-    if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen();
+    try {
+        await fullscreenPromise;
+        if (state.isPresenting) {
+            state.enteredFullscreen = Boolean(document.fullscreenElement);
+        }
+    } catch (err) {
+        console.warn("Fullscreen request was declined or unavailable:", err);
+        state.enteredFullscreen = false;
     }
+}
+
+function exitPresentation() {
+    if (!state.isPresenting) return;
+
+    state.isPresenting = false;
+    state.enteredFullscreen = false;
+    state.pendingPage = null;
+
+    stopRecognition();
+
+    if (state.renderTask) {
+        try {
+            state.renderTask.cancel();
+        } catch (err) {
+            console.warn("Failed to cancel active PDF render:", err);
+        }
+    }
+
+    if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch((err) => {
+            console.warn("Failed to exit fullscreen:", err);
+        });
+    }
+
     els.stage.classList.add("hidden");
     els.setupPanel.classList.remove("hidden");
+
+    if (isSpeechSupported) {
+        setMicStatus("Mic: Off 🔴");
+    } else {
+        setMicStatus("Mic: Unavailable (Keyboard Only)", "mic-unavailable");
+    }
+}
+
+document.addEventListener("fullscreenchange", () => {
+    if (document.fullscreenElement === els.stage) {
+        state.enteredFullscreen = true;
+        return;
+    }
+    if (state.isPresenting && state.enteredFullscreen && !document.fullscreenElement) {
+        exitPresentation();
+    }
 });
+
+document.addEventListener("keydown", (e) => {
+    if (!state.isPresenting) return;
+
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+        e.preventDefault();
+        nextSlide();
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        prevSlide();
+    } else if (e.key === "Escape") {
+        e.preventDefault();
+        exitPresentation();
+    }
+});
+
+els.presentBtn.addEventListener("click", enterPresentation);
+els.exitBtn.addEventListener("click", exitPresentation);
