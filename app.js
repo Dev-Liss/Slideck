@@ -31,6 +31,7 @@ function sanitizePhraseList(list) {
 const state = {
     nextPhrases: sanitizePhraseList(DEFAULT_NEXT_PHRASES),
     prevPhrases: sanitizePhraseList(DEFAULT_PREV_PHRASES),
+    editing: null, // { type: "next" | "prev", index: number } | null
     pdfDoc: null,
     currentPage: 1,
     totalPages: 0,
@@ -49,6 +50,7 @@ const els = {
     prevInput: document.getElementById("prev-input"),
     addNextBtn: document.getElementById("add-next-btn"),
     addPrevBtn: document.getElementById("add-prev-btn"),
+    resetPhrasesBtn: document.getElementById("reset-phrases-btn"),
     nextList: document.getElementById("next-list"),
     prevList: document.getElementById("prev-list"),
     phraseFeedback: document.getElementById("phrase-feedback"),
@@ -62,6 +64,48 @@ const els = {
     slideCanvas: document.getElementById("slide-canvas")
 };
 
+// === Storage Helpers ===
+function loadPhrases() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+            state.nextPhrases = sanitizePhraseList(DEFAULT_NEXT_PHRASES);
+            state.prevPhrases = sanitizePhraseList(DEFAULT_PREV_PHRASES);
+            return;
+        }
+
+        const parsed = JSON.parse(raw);
+        if (
+            parsed &&
+            Array.isArray(parsed.nextPhrases) &&
+            Array.isArray(parsed.prevPhrases) &&
+            parsed.nextPhrases.every((item) => typeof item === "string") &&
+            parsed.prevPhrases.every((item) => typeof item === "string")
+        ) {
+            state.nextPhrases = sanitizePhraseList(parsed.nextPhrases);
+            state.prevPhrases = sanitizePhraseList(parsed.prevPhrases);
+            return;
+        }
+    } catch (err) {
+        console.warn("Could not load saved phrases from localStorage:", err);
+    }
+
+    state.nextPhrases = sanitizePhraseList(DEFAULT_NEXT_PHRASES);
+    state.prevPhrases = sanitizePhraseList(DEFAULT_PREV_PHRASES);
+}
+
+function savePhrases() {
+    try {
+        const payload = {
+            nextPhrases: state.nextPhrases,
+            prevPhrases: state.prevPhrases
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {
+        console.warn("Could not save phrases to localStorage:", err);
+    }
+}
+
 // === Phrase UI ===
 function setPhraseFeedback(message = "", isError = false) {
     els.phraseFeedback.textContent = message;
@@ -73,20 +117,167 @@ function setFileStatus(message = "", isError = false) {
     els.fileStatus.classList.toggle("status-error", isError);
 }
 
-function renderLists() {
-    els.nextList.innerHTML = "";
-    state.nextPhrases.forEach((phrase) => {
-        const li = document.createElement("li");
-        li.textContent = phrase;
-        els.nextList.appendChild(li);
-    });
+function getPhraseLists(listType) {
+    if (listType === "next") {
+        return {
+            targetList: state.nextPhrases,
+            otherList: state.prevPhrases,
+            otherLabel: "Previous"
+        };
+    }
+    return {
+        targetList: state.prevPhrases,
+        otherList: state.nextPhrases,
+        otherLabel: "Next"
+    };
+}
 
-    els.prevList.innerHTML = "";
-    state.prevPhrases.forEach((phrase) => {
+function saveEditedPhrase(listType, index, rawValue) {
+    const normalized = normalizePhrase(rawValue);
+    if (!normalized) {
+        setPhraseFeedback("Phrase cannot be empty.", true);
+        return;
+    }
+
+    const { targetList, otherList, otherLabel } = getPhraseLists(listType);
+    const duplicateInSameList = targetList.some((p, i) => i !== index && p === normalized);
+    if (duplicateInSameList) {
+        setPhraseFeedback(`"${normalized}" is already in this list.`, true);
+        return;
+    }
+
+    if (otherList.includes(normalized)) {
+        setPhraseFeedback(`"${normalized}" is already used as a "${otherLabel}" trigger.`, true);
+        return;
+    }
+
+    targetList[index] = normalized;
+    state.editing = null;
+    savePhrases();
+    setPhraseFeedback("");
+    renderLists();
+}
+
+function deletePhrase(listType, index) {
+    const { targetList } = getPhraseLists(listType);
+    targetList.splice(index, 1);
+
+    if (state.editing && state.editing.type === listType) {
+        if (state.editing.index === index) {
+            state.editing = null;
+        } else if (state.editing.index > index) {
+            state.editing.index--;
+        }
+    }
+
+    savePhrases();
+    setPhraseFeedback("");
+    renderLists();
+}
+
+function renderPhraseList(listEl, phrases, listType) {
+    listEl.innerHTML = "";
+
+    if (phrases.length === 0) {
+        const emptyLi = document.createElement("li");
+        emptyLi.className = "phrase-empty";
+        emptyLi.textContent = "No phrases configured";
+        listEl.appendChild(emptyLi);
+        return;
+    }
+
+    phrases.forEach((phrase, index) => {
         const li = document.createElement("li");
-        li.textContent = phrase;
-        els.prevList.appendChild(li);
+        li.className = "phrase-item";
+
+        const isEditing =
+            state.editing !== null &&
+            state.editing.type === listType &&
+            state.editing.index === index;
+
+        if (isEditing) {
+            const input = document.createElement("input");
+            input.type = "text";
+            input.className = "phrase-edit-input";
+            input.value = phrase;
+
+            const actions = document.createElement("div");
+            actions.className = "phrase-actions";
+
+            const saveBtn = document.createElement("button");
+            saveBtn.type = "button";
+            saveBtn.textContent = "Save";
+            saveBtn.addEventListener("click", () => saveEditedPhrase(listType, index, input.value));
+
+            const cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.className = "btn-secondary";
+            cancelBtn.textContent = "Cancel";
+            cancelBtn.addEventListener("click", () => {
+                state.editing = null;
+                setPhraseFeedback("");
+                renderLists();
+            });
+
+            input.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    saveEditedPhrase(listType, index, input.value);
+                } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    state.editing = null;
+                    setPhraseFeedback("");
+                    renderLists();
+                }
+            });
+
+            actions.appendChild(saveBtn);
+            actions.appendChild(cancelBtn);
+            li.appendChild(input);
+            li.appendChild(actions);
+            listEl.appendChild(li);
+
+            queueMicrotask(() => {
+                input.focus();
+                input.select();
+            });
+            return;
+        }
+
+        const span = document.createElement("span");
+        span.className = "phrase-text";
+        span.textContent = phrase;
+
+        const actions = document.createElement("div");
+        actions.className = "phrase-actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn-secondary";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", () => {
+            state.editing = { type: listType, index };
+            setPhraseFeedback("");
+            renderLists();
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "btn-danger";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.addEventListener("click", () => deletePhrase(listType, index));
+
+        actions.appendChild(editBtn);
+        actions.appendChild(deleteBtn);
+        li.appendChild(span);
+        li.appendChild(actions);
+        listEl.appendChild(li);
     });
+}
+
+function renderLists() {
+    renderPhraseList(els.nextList, state.nextPhrases, "next");
+    renderPhraseList(els.prevList, state.prevPhrases, "prev");
 }
 
 function addPhrase(listType, inputEl) {
@@ -96,9 +287,7 @@ function addPhrase(listType, inputEl) {
         return;
     }
 
-    const targetList = listType === "next" ? state.nextPhrases : state.prevPhrases;
-    const otherList = listType === "next" ? state.prevPhrases : state.nextPhrases;
-    const otherLabel = listType === "next" ? "Previous" : "Next";
+    const { targetList, otherList, otherLabel } = getPhraseLists(listType);
 
     if (targetList.includes(normalized)) {
         setPhraseFeedback(`"${normalized}" is already in this list.`, true);
@@ -112,13 +301,39 @@ function addPhrase(listType, inputEl) {
 
     targetList.push(normalized);
     inputEl.value = "";
+    savePhrases();
     setPhraseFeedback("");
+    renderLists();
+}
+
+function resetPhrasesToDefaults() {
+    state.nextPhrases = sanitizePhraseList(DEFAULT_NEXT_PHRASES);
+    state.prevPhrases = sanitizePhraseList(DEFAULT_PREV_PHRASES);
+    state.editing = null;
+    savePhrases();
+    setPhraseFeedback("Default phrases restored.");
     renderLists();
 }
 
 els.addNextBtn.addEventListener("click", () => addPhrase("next", els.nextInput));
 els.addPrevBtn.addEventListener("click", () => addPhrase("prev", els.prevInput));
+els.resetPhrasesBtn.addEventListener("click", resetPhrasesToDefaults);
 
+els.nextInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        addPhrase("next", els.nextInput);
+    }
+});
+
+els.prevInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        addPhrase("prev", els.prevInput);
+    }
+});
+
+loadPhrases();
 renderLists();
 
 // === PDF Loading & Rendering ===

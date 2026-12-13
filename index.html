@@ -12,14 +12,28 @@
         <h1>Slideck Setup</h1>
 
         <div class="card">
-            <h3>1. Define Voice Triggers</h3>
-            <input type="text" id="next-input" placeholder="e.g., let's move on to next slide">
-            <button id="add-next-btn">Add 'Next' Phrase</button>
-            <ul id="next-list"></ul>
+            <div class="card-header">
+                <h3>1. Define Voice Triggers</h3>
+                <button id="reset-phrases-btn" type="button" class="btn-secondary">Reset to Defaults</button>
+            </div>
 
-            <input type="text" id="prev-input" placeholder="e.g., in the previous slide">
-            <button id="add-prev-btn">Add 'Previous' Phrase</button>
-            <ul id="prev-list"></ul>
+            <div class="phrase-section">
+                <label for="next-input" class="phrase-label">Next Slide Phrases</label>
+                <div class="phrase-input-row">
+                    <input type="text" id="next-input" placeholder="e.g., let's move on to next slide">
+                    <button id="add-next-btn" type="button">Add 'Next' Phrase</button>
+                </div>
+                <ul id="next-list" class="phrase-list"></ul>
+            </div>
+
+            <div class="phrase-section">
+                <label for="prev-input" class="phrase-label">Previous Slide Phrases</label>
+                <div class="phrase-input-row">
+                    <input type="text" id="prev-input" placeholder="e.g., in the previous slide">
+                    <button id="add-prev-btn" type="button">Add 'Previous' Phrase</button>
+                </div>
+                <ul id="prev-list" class="phrase-list"></ul>
+            </div>
 
             <p id="phrase-feedback" class="status-text" aria-live="polite"></p>
         </div>
