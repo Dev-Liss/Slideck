@@ -22,6 +22,17 @@ body {
   display: none !important;
 }
 
+.status-text {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  color: #555;
+  min-height: 1.2em;
+}
+
+.status-error {
+  color: #c62828;
+}
+
 #presentation-stage {
   background: #000;
   width: 100vw;
