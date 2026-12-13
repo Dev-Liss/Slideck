@@ -33,6 +33,8 @@ const state = {
     prevPhrases: sanitizePhraseList(DEFAULT_PREV_PHRASES),
     editing: null, // { type: "next" | "prev", index: number } | null
     pdfDoc: null,
+    pdfFileName: "",
+    pdfHasError: false,
     currentPage: 1,
     totalPages: 0,
     isPresenting: false,
@@ -42,7 +44,8 @@ const state = {
     pendingPage: null,
     speechActive: false,
     speechFatalError: false,
-    enteredFullscreen: false
+    enteredFullscreen: false,
+    activeOverlay: null // "triggers" | "guide" | null
 };
 
 // === DOM References ===
@@ -65,8 +68,43 @@ const els = {
     micStatus: document.getElementById("mic-status"),
     heardText: document.getElementById("heard-text"),
     slideCounter: document.getElementById("slide-counter"),
-    slideCanvas: document.getElementById("slide-canvas")
+    slideCanvas: document.getElementById("slide-canvas"),
+
+    // New UI Elements
+    navHomeBtn: document.getElementById("nav-home-btn"),
+    navGuideBtn: document.getElementById("nav-guide-btn"),
+    navPresentBtn: document.getElementById("nav-present-btn"),
+    brandLogoLink: document.getElementById("brand-logo-link"),
+    openTriggersBtn: document.getElementById("open-triggers-btn"),
+    uploadTriggerBtn: document.getElementById("upload-trigger-btn"),
+    uploadBtnLabel: document.getElementById("upload-btn-label"),
+    cardTriggers: document.getElementById("card-triggers"),
+    cardDeck: document.getElementById("card-deck"),
+    cardBrowseBtn: document.getElementById("card-browse-btn"),
+    cardReady: document.getElementById("card-ready"),
+    triggerTotalCount: document.getElementById("trigger-total-count"),
+    triggerBreakdown: document.getElementById("trigger-breakdown"),
+    triggerPreviewChips: document.getElementById("trigger-preview-chips"),
+    deckRingWrap: document.getElementById("deck-ring-wrap"),
+    deckRingLabel: document.getElementById("deck-ring-label"),
+    deckSlideCount: document.getElementById("deck-slide-count"),
+    micReadinessLabel: document.getElementById("mic-readiness-label"),
+    micReadinessSub: document.getElementById("mic-readiness-sub"),
+    triggersDrawer: document.getElementById("triggers-drawer"),
+    triggersBackdrop: document.getElementById("triggers-backdrop"),
+    closeTriggersBtn: document.getElementById("close-triggers-btn"),
+    doneTriggersBtn: document.getElementById("done-triggers-btn"),
+    guideModal: document.getElementById("guide-modal"),
+    guideBackdrop: document.getElementById("guide-backdrop"),
+    closeGuideBtn: document.getElementById("close-guide-btn"),
+    gotItGuideBtn: document.getElementById("got-it-guide-btn"),
+    globalDropOverlay: document.getElementById("global-drop-overlay")
 };
+
+// === Speech Support Detection (Early so dashboard can reflect readiness) ===
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const isSpeechSupported = Boolean(SpeechRecognition);
+const recognition = isSpeechSupported ? new SpeechRecognition() : null;
 
 // === Storage Helpers ===
 function loadPhrases() {
@@ -108,6 +146,160 @@ function savePhrases() {
     } catch (err) {
         console.warn("Could not save phrases to localStorage:", err);
     }
+}
+
+// === Dashboard Live State Synchronization ===
+function updateDashboardCards() {
+    // 1. Voice Triggers Card
+    const nextCount = state.nextPhrases.length;
+    const prevCount = state.prevPhrases.length;
+    const totalCount = nextCount + prevCount;
+    const phraseLabel = totalCount === 1 ? "Phrase" : "Phrases";
+
+    if (els.triggerTotalCount) {
+        els.triggerTotalCount.textContent = `${totalCount} ${phraseLabel}`;
+    }
+    if (els.triggerBreakdown) {
+        els.triggerBreakdown.textContent = `${nextCount} Next · ${prevCount} Prev`;
+    }
+    if (els.triggerPreviewChips) {
+        els.triggerPreviewChips.innerHTML = "";
+        const sampleChips = [];
+        if (state.nextPhrases[0]) {
+            sampleChips.push({ text: `"${state.nextPhrases[0]}"`, isPrev: false });
+        }
+        if (state.prevPhrases[0]) {
+            sampleChips.push({ text: `"${state.prevPhrases[0]}"`, isPrev: true });
+        }
+        if (sampleChips.length === 0) {
+            const emptyChip = document.createElement("span");
+            emptyChip.className = "trigger-chip";
+            emptyChip.textContent = "Click to add triggers";
+            els.triggerPreviewChips.appendChild(emptyChip);
+        } else {
+            sampleChips.forEach((chip) => {
+                const span = document.createElement("span");
+                span.className = chip.isPrev ? "trigger-chip trigger-chip-prev" : "trigger-chip";
+                span.textContent = chip.text;
+                els.triggerPreviewChips.appendChild(span);
+            });
+        }
+    }
+
+    // 2. Presentation Deck Card & Upload CTA
+    const hasPdf = Boolean(state.pdfDoc);
+    if (els.deckRingWrap && els.deckRingLabel) {
+        els.deckRingWrap.classList.toggle("is-loaded", hasPdf);
+        els.deckRingWrap.classList.toggle("is-error", !hasPdf && state.pdfHasError);
+        if (hasPdf) {
+            els.deckRingLabel.textContent = "✓";
+        } else if (state.pdfHasError) {
+            els.deckRingLabel.textContent = "!";
+        } else {
+            els.deckRingLabel.textContent = "PDF";
+        }
+    }
+
+    if (els.deckSlideCount) {
+        if (hasPdf) {
+            const slideWord = state.totalPages === 1 ? "Slide" : "Slides";
+            els.deckSlideCount.textContent = `${state.totalPages} ${slideWord}`;
+        } else if (state.pdfHasError) {
+            els.deckSlideCount.textContent = "Load Failed";
+        } else {
+            els.deckSlideCount.textContent = "No PDF yet";
+        }
+    }
+
+    if (els.uploadTriggerBtn && els.uploadBtnLabel) {
+        els.uploadTriggerBtn.classList.toggle("is-loaded", hasPdf);
+        els.uploadBtnLabel.textContent = hasPdf ? "PDF Loaded · Replace" : "Upload Slide (PDF only)";
+    }
+
+    // 3. Ready to Present Card & Top-Right Nav CTA
+    els.presentBtn.disabled = !hasPdf;
+    if (els.navPresentBtn) {
+        els.navPresentBtn.disabled = !hasPdf;
+        els.navPresentBtn.title = hasPdf
+            ? `Start presenting ${state.pdfFileName}`
+            : "Upload a PDF first to start presenting";
+    }
+
+    if (els.cardReady) {
+        els.cardReady.classList.toggle("is-ready", hasPdf);
+        els.cardReady.classList.toggle("is-keyboard-only", !isSpeechSupported);
+    }
+
+    if (els.micReadinessLabel && els.micReadinessSub) {
+        if (!isSpeechSupported) {
+            els.micReadinessLabel.textContent = "Keyboard Only";
+            els.micReadinessSub.textContent = hasPdf
+                ? "Ready with ← / → arrow keys"
+                : "Upload a PDF to present";
+        } else {
+            els.micReadinessLabel.textContent = hasPdf ? "Ready Now" : "Voice Ready";
+            els.micReadinessSub.textContent = hasPdf
+                ? "Mic activates on presentation start"
+                : "Upload a PDF to begin";
+        }
+    }
+}
+
+// === Overlay Controllers (Right-Side Drawer & Guide Modal) ===
+function syncNavActiveState() {
+    const isGuideOpen = state.activeOverlay === "guide";
+    if (els.navHomeBtn) {
+        els.navHomeBtn.classList.toggle("active", !isGuideOpen);
+        if (!isGuideOpen) {
+            els.navHomeBtn.setAttribute("aria-current", "page");
+        } else {
+            els.navHomeBtn.removeAttribute("aria-current");
+        }
+    }
+    if (els.navGuideBtn) {
+        els.navGuideBtn.classList.toggle("active", isGuideOpen);
+        if (isGuideOpen) {
+            els.navGuideBtn.setAttribute("aria-current", "page");
+        } else {
+            els.navGuideBtn.removeAttribute("aria-current");
+        }
+    }
+}
+
+function closeAllOverlays() {
+    state.activeOverlay = null;
+    if (els.triggersDrawer) {
+        els.triggersDrawer.classList.remove("is-open");
+        els.triggersDrawer.setAttribute("aria-hidden", "true");
+    }
+    if (els.guideModal) {
+        els.guideModal.classList.remove("is-open");
+        els.guideModal.setAttribute("aria-hidden", "true");
+    }
+    syncNavActiveState();
+}
+
+function openTriggersDrawer() {
+    closeAllOverlays();
+    state.activeOverlay = "triggers";
+    if (els.triggersDrawer) {
+        els.triggersDrawer.classList.add("is-open");
+        els.triggersDrawer.setAttribute("aria-hidden", "false");
+    }
+    syncNavActiveState();
+    queueMicrotask(() => {
+        if (els.nextInput) els.nextInput.focus();
+    });
+}
+
+function openGuideModal() {
+    closeAllOverlays();
+    state.activeOverlay = "guide";
+    if (els.guideModal) {
+        els.guideModal.classList.add("is-open");
+        els.guideModal.setAttribute("aria-hidden", "false");
+    }
+    syncNavActiveState();
 }
 
 // === Phrase UI ===
@@ -229,6 +421,7 @@ function renderPhraseList(listEl, phrases, listType) {
                     saveEditedPhrase(listType, index, input.value);
                 } else if (e.key === "Escape") {
                     e.preventDefault();
+                    e.stopPropagation();
                     state.editing = null;
                     setPhraseFeedback("");
                     renderLists();
@@ -282,6 +475,7 @@ function renderPhraseList(listEl, phrases, listType) {
 function renderLists() {
     renderPhraseList(els.nextList, state.nextPhrases, "next");
     renderPhraseList(els.prevList, state.prevPhrases, "prev");
+    updateDashboardCards();
 }
 
 function addPhrase(listType, inputEl) {
@@ -343,29 +537,150 @@ renderLists();
 // === PDF Loading & Rendering ===
 pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER_URL;
 
-els.fileInput.addEventListener("change", async (e) => {
-    const file = e.target.files[0];
+function isPdfFile(file) {
+    if (!file) return false;
+    const lowerName = (file.name || "").toLowerCase();
+    return file.type === "application/pdf" || lowerName.endsWith(".pdf");
+}
+
+async function loadPdfFile(file) {
     if (!file) return;
 
+    if (!isPdfFile(file)) {
+        state.pdfDoc = null;
+        state.pdfFileName = "";
+        state.pdfHasError = true;
+        state.totalPages = 0;
+        state.currentPage = 1;
+        setFileStatus("Please upload a valid .pdf file only.", true);
+        updateDashboardCards();
+        return;
+    }
+
+    state.pdfHasError = false;
     els.presentBtn.disabled = true;
+    if (els.navPresentBtn) els.navPresentBtn.disabled = true;
     setFileStatus("Loading PDF...");
 
     try {
         const arrayBuffer = await file.arrayBuffer();
         const loadedPdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         state.pdfDoc = loadedPdf;
+        state.pdfFileName = file.name;
+        state.pdfHasError = false;
         state.totalPages = loadedPdf.numPages;
         state.currentPage = 1;
-        els.presentBtn.disabled = false;
         const slideLabel = state.totalPages === 1 ? "slide" : "slides";
         setFileStatus(`Loaded: ${file.name} (${state.totalPages} ${slideLabel})`);
+        updateDashboardCards();
     } catch (err) {
         console.error("Failed to load PDF:", err);
         state.pdfDoc = null;
+        state.pdfFileName = "";
+        state.pdfHasError = true;
         state.totalPages = 0;
         state.currentPage = 1;
-        els.presentBtn.disabled = true;
         setFileStatus("Could not load PDF. Please check that the file is a valid, unencrypted PDF.", true);
+        updateDashboardCards();
+    }
+}
+
+els.fileInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    await loadPdfFile(file);
+    // Allow selecting the same file again if needed
+    els.fileInput.value = "";
+});
+
+// Trigger File Picker from Hero CTA & Deck Card Browse Button
+function openFilePicker() {
+    els.fileInput.click();
+}
+
+if (els.uploadTriggerBtn) {
+    els.uploadTriggerBtn.addEventListener("click", openFilePicker);
+}
+if (els.cardBrowseBtn) {
+    els.cardBrowseBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openFilePicker();
+    });
+}
+
+// Drag-and-Drop on Presentation Deck Card + Global Window
+let windowDragDepth = 0;
+
+function hasFilePayload(event) {
+    const types = event.dataTransfer && event.dataTransfer.types;
+    return Boolean(types && Array.from(types).includes("Files"));
+}
+
+function setGlobalDropVisible(visible) {
+    if (!els.globalDropOverlay) return;
+    els.globalDropOverlay.classList.toggle("is-visible", visible);
+    els.globalDropOverlay.setAttribute("aria-hidden", String(!visible));
+}
+
+if (els.cardDeck) {
+    els.cardDeck.addEventListener("dragover", (e) => {
+        if (state.isPresenting || !hasFilePayload(e)) return;
+        e.preventDefault();
+        els.cardDeck.classList.add("drag-over");
+    });
+
+    els.cardDeck.addEventListener("dragleave", () => {
+        els.cardDeck.classList.remove("drag-over");
+    });
+
+    els.cardDeck.addEventListener("drop", async (e) => {
+        if (state.isPresenting) return;
+        e.preventDefault();
+        e.stopPropagation();
+        windowDragDepth = 0;
+        els.cardDeck.classList.remove("drag-over");
+        setGlobalDropVisible(false);
+
+        const droppedFile = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (droppedFile) {
+            await loadPdfFile(droppedFile);
+        }
+    });
+}
+
+window.addEventListener("dragenter", (e) => {
+    if (state.isPresenting || !hasFilePayload(e)) return;
+    e.preventDefault();
+    windowDragDepth++;
+    setGlobalDropVisible(true);
+});
+
+window.addEventListener("dragover", (e) => {
+    if (state.isPresenting || !hasFilePayload(e)) return;
+    e.preventDefault();
+});
+
+window.addEventListener("dragleave", (e) => {
+    if (state.isPresenting) return;
+    if (windowDragDepth > 0) {
+        windowDragDepth--;
+    }
+    if (windowDragDepth === 0) {
+        setGlobalDropVisible(false);
+        if (els.cardDeck) els.cardDeck.classList.remove("drag-over");
+    }
+});
+
+window.addEventListener("drop", async (e) => {
+    if (state.isPresenting) return;
+    e.preventDefault();
+    windowDragDepth = 0;
+    setGlobalDropVisible(false);
+    if (els.cardDeck) els.cardDeck.classList.remove("drag-over");
+
+    const droppedFile = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (droppedFile) {
+        await loadPdfFile(droppedFile);
     }
 });
 
@@ -430,10 +745,6 @@ function prevSlide() {
 }
 
 // === Speech Recognition ===
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const isSpeechSupported = Boolean(SpeechRecognition);
-const recognition = isSpeechSupported ? new SpeechRecognition() : null;
-
 function setMicStatus(text, variant = "") {
     els.micStatus.textContent = text;
     els.micStatus.classList.remove("mic-error", "mic-unavailable");
@@ -552,6 +863,9 @@ function flashSlideCounter() {
 async function enterPresentation() {
     if (!state.pdfDoc || state.isPresenting) return;
 
+    closeAllOverlays();
+    setGlobalDropVisible(false);
+
     state.isPresenting = true;
     state.speechFatalError = false;
     state.lastTriggerTime = 0;
@@ -630,19 +944,67 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 document.addEventListener("keydown", (e) => {
-    if (!state.isPresenting) return;
+    if (state.isPresenting) {
+        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+            e.preventDefault();
+            nextSlide();
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+            e.preventDefault();
+            prevSlide();
+        } else if (e.key === "Escape") {
+            e.preventDefault();
+            exitPresentation();
+        }
+        return;
+    }
 
-    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+    if (e.key === "Escape" && state.activeOverlay) {
         e.preventDefault();
-        nextSlide();
-    } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
-        e.preventDefault();
-        prevSlide();
-    } else if (e.key === "Escape") {
-        e.preventDefault();
-        exitPresentation();
+        closeAllOverlays();
     }
 });
 
+// Navigation, Drawer & Modal Event Wiring
+if (els.navHomeBtn) {
+    els.navHomeBtn.addEventListener("click", () => {
+        closeAllOverlays();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+}
+if (els.brandLogoLink) {
+    els.brandLogoLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        closeAllOverlays();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+}
+if (els.navGuideBtn) {
+    els.navGuideBtn.addEventListener("click", openGuideModal);
+}
+if (els.openTriggersBtn) {
+    els.openTriggersBtn.addEventListener("click", openTriggersDrawer);
+}
+if (els.cardTriggers) {
+    els.cardTriggers.addEventListener("click", openTriggersDrawer);
+    els.cardTriggers.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openTriggersDrawer();
+        }
+    });
+}
+if (els.triggersBackdrop) els.triggersBackdrop.addEventListener("click", closeAllOverlays);
+if (els.closeTriggersBtn) els.closeTriggersBtn.addEventListener("click", closeAllOverlays);
+if (els.doneTriggersBtn) els.doneTriggersBtn.addEventListener("click", closeAllOverlays);
+if (els.guideBackdrop) els.guideBackdrop.addEventListener("click", closeAllOverlays);
+if (els.closeGuideBtn) els.closeGuideBtn.addEventListener("click", closeAllOverlays);
+if (els.gotItGuideBtn) els.gotItGuideBtn.addEventListener("click", closeAllOverlays);
+
 els.presentBtn.addEventListener("click", enterPresentation);
+if (els.navPresentBtn) {
+    els.navPresentBtn.addEventListener("click", enterPresentation);
+}
 els.exitBtn.addEventListener("click", exitPresentation);
+
+// Initial dashboard sync
+updateDashboardCards();
