@@ -1,399 +1,971 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#c7e3fc" />
     <title>Slideck — Voice-Controlled PDF Presentations</title>
-    <link rel="icon" type="image/svg+xml" href="assets/slideck-logo.svg">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/svg+xml" href="assets/slideck-logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-</head>
-<body>
+  </head>
+  <body>
     <div id="setup-panel" class="setup-shell">
-        <!-- Decorative Ambient Sky Glows -->
-        <div class="sky-glow sky-glow-left" aria-hidden="true"></div>
-        <div class="sky-glow sky-glow-right" aria-hidden="true"></div>
+      <!-- Ambient Sky Atmosphere (Existing Palette Only) -->
+      <div class="sky-atmosphere" aria-hidden="true">
+        <div class="sky-glow sky-glow-left"></div>
+        <div class="sky-glow sky-glow-right"></div>
+        <div class="sky-glow sky-glow-center"></div>
+      </div>
 
-        <!-- Top Navigation Bar -->
-        <header class="top-nav">
-            <a href="#top" class="brand-logo" id="brand-logo-link" aria-label="Slideck Home">
-                <span class="brand-icon-wrap" aria-hidden="true">
-                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                            <linearGradient id="nav-logo-bg" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stop-color="#4B9BFF"/>
-                                <stop offset="100%" stop-color="#2563EB"/>
-                            </linearGradient>
-                        </defs>
-                        <circle cx="24" cy="24" r="22" fill="url(#nav-logo-bg)"/>
-                        <rect x="11" y="13.5" width="26" height="18" rx="4" stroke="#FFFFFF" stroke-width="2.2" fill="rgba(255,255,255,0.14)"/>
-                        <line x1="18" y1="20" x2="18" y2="25" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                        <line x1="22" y1="17.5" x2="22" y2="27.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                        <line x1="26" y1="19" x2="26" y2="26" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                        <line x1="30" y1="20.8" x2="30" y2="24.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                        <line x1="24" y1="31.5" x2="24" y2="35.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-                        <line x1="18.5" y1="35.5" x2="29.5" y2="35.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-                    </svg>
-                </span>
-                <span class="brand-name">Slideck</span>
+      <!-- Background Canvas that gently recedes when a sheet/modal opens -->
+      <div class="setup-canvas" id="setup-canvas">
+        <!-- Floating Sticky Translucent Navigation Bar -->
+        <header class="top-nav-wrap" id="top-nav-wrap">
+          <div class="top-nav">
+            <a
+              href="#top"
+              class="brand-logo"
+              id="brand-logo-link"
+              aria-label="Slideck Studio"
+            >
+              <span class="brand-icon-wrap" aria-hidden="true">
+                <svg
+                  viewBox="0 0 48 48"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <defs>
+                    <linearGradient
+                      id="nav-logo-bg"
+                      x1="6"
+                      y1="4"
+                      x2="42"
+                      y2="44"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stop-color="#4B9BFF" />
+                      <stop offset="100%" stop-color="#2563EB" />
+                    </linearGradient>
+                    <linearGradient
+                      id="nav-logo-shine"
+                      x1="10"
+                      y1="6"
+                      x2="34"
+                      y2="28"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32" />
+                      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="24" cy="24" r="22" fill="url(#nav-logo-bg)" />
+                  <circle cx="24" cy="24" r="22" fill="url(#nav-logo-shine)" />
+                  <rect
+                    x="11"
+                    y="13.5"
+                    width="26"
+                    height="18"
+                    rx="4"
+                    stroke="#FFFFFF"
+                    stroke-width="2.2"
+                    fill="rgba(255,255,255,0.14)"
+                  />
+                  <line
+                    x1="18"
+                    y1="20"
+                    x2="18"
+                    y2="25"
+                    stroke="#FFFFFF"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+                  <line
+                    x1="22"
+                    y1="17.5"
+                    x2="22"
+                    y2="27.5"
+                    stroke="#FFFFFF"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+                  <line
+                    x1="26"
+                    y1="19"
+                    x2="26"
+                    y2="26"
+                    stroke="#FFFFFF"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+                  <line
+                    x1="30"
+                    y1="20.8"
+                    x2="30"
+                    y2="24.2"
+                    stroke="#FFFFFF"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+                  <line
+                    x1="24"
+                    y1="31.5"
+                    x2="24"
+                    y2="35.5"
+                    stroke="#FFFFFF"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                  />
+                  <line
+                    x1="18.5"
+                    y1="35.5"
+                    x2="29.5"
+                    y2="35.5"
+                    stroke="#FFFFFF"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+              <span class="brand-name">Slideck</span>
             </a>
 
-            <nav class="pill-nav" aria-label="Primary Navigation">
-                <button type="button" id="nav-home-btn" class="pill-nav-item active" aria-current="page">Home</button>
-                <button type="button" id="nav-guide-btn" class="pill-nav-item">Guide</button>
-                <a href="https://github.com/Dev-Liss/Slideck" target="_blank" rel="noopener noreferrer" class="pill-nav-item pill-nav-external">
-                    GitHub
-                    <svg class="icon-external" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path d="M6 4h6v6M12 4L4.5 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </a>
+            <!-- Segmented Translucent Pill with Spring Sliding Indicator -->
+            <nav
+              class="pill-nav"
+              id="pill-nav"
+              aria-label="Primary Navigation"
+            >
+              <span
+                class="pill-nav-indicator"
+                id="pill-nav-indicator"
+                aria-hidden="true"
+              ></span>
+              <button
+                type="button"
+                id="nav-home-btn"
+                class="pill-nav-item active"
+                aria-current="page"
+              >
+                Studio
+              </button>
+              <button type="button" id="nav-guide-btn" class="pill-nav-item">
+                Guide
+              </button>
+              <a
+                href="https://github.com/Dev-Liss/Slideck"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pill-nav-item pill-nav-external"
+              >
+                GitHub
+                <svg
+                  class="icon-external"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M6 4h6v6M12 4L4.5 11.5"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </a>
             </nav>
 
-            <button type="button" id="nav-present-btn" class="nav-cta-btn" disabled title="Upload a PDF first to start presenting">
-                <span>Start Presentation</span>
-                <span class="arrow" aria-hidden="true">&rarr;</span>
+            <button
+              type="button"
+              id="nav-present-btn"
+              class="nav-cta-btn"
+              disabled
+              title="Upload a PDF first to start presenting"
+            >
+              <span class="nav-cta-dot" aria-hidden="true"></span>
+              <span>Present</span>
+              <svg
+                class="arrow-icon"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3.5 8h9M9 4.5 12.5 8 9 11.5"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
             </button>
+          </div>
         </header>
 
         <!-- Browser Speech Support Warning Banner -->
-        <div id="browser-warning" class="banner banner-warning hidden" role="alert"></div>
+        <div
+          id="browser-warning"
+          class="banner banner-warning hidden"
+          role="alert"
+        ></div>
 
         <!-- Hero Section -->
         <main class="hero" id="top">
-            <div class="hero-copy">
-                <div class="eyebrow-badge">
-                    <span class="eyebrow-sparkle" aria-hidden="true">&#10022;</span>
-                    <span>VOICE-CONTROLLED PRESENTATIONS</span>
-                </div>
-
-                <h1 class="hero-title">
-                    <span class="hero-title-primary">Your Voice.</span>
-                    <span class="hero-title-accent">Your Pace.</span>
-                </h1>
-
-                <p class="hero-subtitle">
-                    Slideck gives you effortless, hands-free control over your PDF decks &mdash; advance or rewind slides naturally using custom voice phrases, right in your browser.
-                </p>
-
-                <!-- Dual Primary CTA Buttons -->
-                <div class="hero-actions">
-                    <button type="button" id="open-triggers-btn" class="cta-pill cta-primary">
-                        <svg class="cta-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                            <rect x="7" y="2.5" width="6" height="9.5" rx="3" stroke="currentColor" stroke-width="1.7"/>
-                            <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5M7.5 17.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                        </svg>
-                        <span>Voice Triggers</span>
-                        <span class="arrow" aria-hidden="true">&rarr;</span>
-                    </button>
-
-                    <button type="button" id="upload-trigger-btn" class="cta-pill cta-secondary">
-                        <svg class="cta-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                            <path d="M10 13V4.5M10 4.5L6.5 8M10 4.5L13.5 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M3.5 13.5v1.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                        </svg>
-                        <span id="upload-btn-label">Upload Slide (PDF only)</span>
-                        <span class="arrow" aria-hidden="true">&rarr;</span>
-                    </button>
-                </div>
-
-                <!-- Upload Method Micro-Hints (File Selector + Drag & Drop) -->
-                <div class="upload-hints" aria-label="Supported PDF upload methods">
-                    <span class="upload-hint-pill">
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                            <path d="M2.5 4.5A1.5 1.5 0 0 1 4 3h2.6l1.2 1.5H12a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
-                        </svg>
-                        Click to browse PDF
-                    </span>
-                    <span class="upload-hint-divider" aria-hidden="true">&middot;</span>
-                    <span class="upload-hint-pill">
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                            <rect x="2.5" y="2.5" width="11" height="11" rx="2.5" stroke="currentColor" stroke-width="1.35" stroke-dasharray="2.5 2"/>
-                            <path d="M8 5.2v5.6M8 5.2L5.8 7.4M8 5.2l2.2 2.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        or Drag &amp; Drop anywhere
-                    </span>
-                </div>
-
-                <!-- Real Hidden PDF File Input -->
-                <input type="file" id="file-input" class="visually-hidden" accept="application/pdf,.pdf">
+          <div class="hero-copy">
+            <div class="eyebrow-badge">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span>Voice-Controlled Presentations</span>
             </div>
 
-            <!-- 3D Visual Centerpiece & Three Overlaid Live Glassmorphic Cards -->
-            <section class="hero-showcase" aria-label="Slideck Live Status Dashboard">
-                <div class="visual-stage">
-                    <img
-                        src="assets/hero-3d-stage.jpg"
-                        alt="3D illustration of a minimalist floating presentation screen with glowing blue soundwaves and a studio microphone"
-                        class="hero-3d-image"
-                    >
-                </div>
+            <h1 class="hero-title">
+              <span class="hero-title-primary">Your Voice.</span>
+              <span class="hero-title-accent">Your Pace.</span>
+            </h1>
 
-                <div class="glass-cards-grid">
-                    <!-- Card 1: Voice Triggers -->
-                    <article class="glass-card glass-card-interactive" id="card-triggers" tabindex="0" role="button" aria-label="Manage voice triggers">
-                        <div class="glass-card-top">
-                            <span class="glass-card-title">Voice Triggers</span>
-                            <span class="card-badge-icon badge-amber" aria-hidden="true">
-                                <svg viewBox="0 0 20 20" fill="none">
-                                    <path d="M4 10v0M7 7v6M10 4.5v11M13 7.5v5M16 10v0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                </svg>
-                            </span>
-                        </div>
+            <p class="hero-subtitle">
+              Hands-free control for your PDF decks. Advance or rewind slides
+              with natural spoken phrases &mdash; private, instant, and right in
+              your browser.
+            </p>
 
-                        <div class="glass-card-body card-body-split">
-                            <div class="mini-wave-graphic" aria-hidden="true">
-                                <svg viewBox="0 0 112 58" fill="none">
-                                    <defs>
-                                        <linearGradient id="wave-area" x1="0" y1="0" x2="0" y2="58" gradientUnits="userSpaceOnUse">
-                                            <stop offset="0%" stop-color="#F97316" stop-opacity="0.34"/>
-                                            <stop offset="100%" stop-color="#F97316" stop-opacity="0.02"/>
-                                        </linearGradient>
-                                    </defs>
-                                    <path d="M2 52 L14 38 L24 44 L36 22 L48 34 L60 12 L72 28 L84 18 L96 36 L110 26 L110 56 L2 56 Z" fill="url(#wave-area)"/>
-                                    <path d="M2 52 L14 38 L24 44 L36 22 L48 34 L60 12 L72 28 L84 18 L96 36 L110 26" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </div>
-
-                            <div class="card-metric-col">
-                                <div class="card-metric-value" id="trigger-total-count">4 Phrases</div>
-                                <div class="card-metric-sub" id="trigger-breakdown">2 Next &middot; 2 Prev</div>
-                                <span class="card-action-link">Manage triggers &rarr;</span>
-                            </div>
-                        </div>
-
-                        <div class="trigger-chips" id="trigger-preview-chips" aria-label="Active sample phrases"></div>
-                    </article>
-
-                    <!-- Card 2: Presentation Deck (Browse + Drag & Drop) -->
-                    <article class="glass-card glass-card-deck" id="card-deck" aria-label="Presentation Deck upload area">
-                        <div class="glass-card-top">
-                            <span class="glass-card-title">Presentation Deck</span>
-                            <span class="card-badge-icon badge-emerald" aria-hidden="true">
-                                <svg viewBox="0 0 20 20" fill="none">
-                                    <path d="M5.5 3.5h6l3 3v10a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-                                    <path d="M11.5 3.5v3h3M7.5 11h5M7.5 13.8h3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                                </svg>
-                            </span>
-                        </div>
-
-                        <div class="glass-card-body card-body-split">
-                            <div class="deck-ring-wrap" id="deck-ring-wrap" aria-hidden="true">
-                                <svg class="deck-ring-svg" viewBox="0 0 68 68">
-                                    <circle class="deck-ring-track" cx="34" cy="34" r="27"/>
-                                    <circle class="deck-ring-progress" id="deck-ring-progress" cx="34" cy="34" r="27"/>
-                                </svg>
-                                <span class="deck-ring-label" id="deck-ring-label">PDF</span>
-                            </div>
-
-                            <div class="card-metric-col">
-                                <div class="card-metric-value" id="deck-slide-count">No PDF yet</div>
-                                <p id="file-status" class="status-text deck-file-status" aria-live="polite">Choose or drop a .pdf file</p>
-                            </div>
-                        </div>
-
-                        <!-- Dual Upload Action Bar with Explicit Icons -->
-                        <div class="deck-upload-methods">
-                            <button type="button" id="card-browse-btn" class="deck-method-btn">
-                                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                    <path d="M2.5 4.5A1.5 1.5 0 0 1 4 3h2.6l1.2 1.5H12a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-                                </svg>
-                                <span>Browse File</span>
-                            </button>
-                            <span class="deck-drop-badge">
-                                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                    <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.5" stroke="currentColor" stroke-width="1.35" stroke-dasharray="2.5 2"/>
-                                    <path d="M8 5.2v5.6M8 10.8L5.8 8.6M8 10.8l2.2-2.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                                <span>Drop PDF here</span>
-                            </span>
-                        </div>
-                    </article>
-
-                    <!-- Card 3: Ready to Present -->
-                    <article class="glass-card glass-card-ready" id="card-ready">
-                        <div class="glass-card-top">
-                            <span class="glass-card-title">Ready to Present</span>
-                            <span class="card-badge-icon badge-blue" aria-hidden="true">
-                                <svg viewBox="0 0 20 20" fill="none">
-                                    <polygon points="7,5 15.5,10 7,15" fill="currentColor"/>
-                                </svg>
-                            </span>
-                        </div>
-
-                        <div class="glass-card-body card-body-split">
-                            <div class="audio-bars-graphic" id="audio-bars-graphic" aria-hidden="true">
-                                <span style="--bar-h: 48%"></span>
-                                <span style="--bar-h: 72%"></span>
-                                <span style="--bar-h: 92%"></span>
-                                <span style="--bar-h: 64%"></span>
-                                <span style="--bar-h: 82%"></span>
-                                <span style="--bar-h: 44%"></span>
-                            </div>
-
-                            <div class="card-metric-col">
-                                <div class="card-metric-value" id="mic-readiness-label">Voice Ready</div>
-                                <div class="card-metric-sub" id="mic-readiness-sub">Upload a PDF to begin</div>
-                            </div>
-                        </div>
-
-                        <button type="button" id="present-btn" class="card-present-btn" disabled>
-                            <span>Start Presentation</span>
-                            <span class="arrow" aria-hidden="true">&rarr;</span>
-                        </button>
-                    </article>
-                </div>
-            </section>
-        </main>
-
-        <!-- Right-Side Slide-Over Drawer: Voice Triggers Manager -->
-        <div id="triggers-drawer" class="drawer-root" aria-hidden="true">
-            <div class="overlay-backdrop" id="triggers-backdrop"></div>
-            <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
-                <div class="drawer-header">
-                    <div>
-                        <span class="drawer-kicker">Voice Control Setup</span>
-                        <h2 id="drawer-title">Define Voice Triggers</h2>
-                    </div>
-                    <button type="button" id="close-triggers-btn" class="icon-close-btn" aria-label="Close voice triggers panel">
-                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                            <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                        </svg>
-                    </button>
-                </div>
-
-                <div class="drawer-toolbar">
-                    <p class="drawer-desc">Spoken phrases are matched case-insensitively and saved automatically in your browser.</p>
-                    <button id="reset-phrases-btn" type="button" class="btn-secondary">Reset to Defaults</button>
-                </div>
-
-                <div class="drawer-body">
-                    <div class="phrase-section">
-                        <label for="next-input" class="phrase-label">
-                            <span class="phrase-dot dot-next" aria-hidden="true"></span>
-                            Next Slide Phrases
-                        </label>
-                        <div class="phrase-input-row">
-                            <input type="text" id="next-input" placeholder="e.g., let's move on to next slide">
-                            <button id="add-next-btn" type="button" class="btn-add">Add 'Next'</button>
-                        </div>
-                        <ul id="next-list" class="phrase-list"></ul>
-                    </div>
-
-                    <div class="phrase-section">
-                        <label for="prev-input" class="phrase-label">
-                            <span class="phrase-dot dot-prev" aria-hidden="true"></span>
-                            Previous Slide Phrases
-                        </label>
-                        <div class="phrase-input-row">
-                            <input type="text" id="prev-input" placeholder="e.g., in the previous slide">
-                            <button id="add-prev-btn" type="button" class="btn-add">Add 'Previous'</button>
-                        </div>
-                        <ul id="prev-list" class="phrase-list"></ul>
-                    </div>
-
-                    <p id="phrase-feedback" class="status-text" aria-live="polite"></p>
-                </div>
-
-                <div class="drawer-footer">
-                    <span class="drawer-tip">2.5s cooldown prevents accidental double skips.</span>
-                    <button type="button" id="done-triggers-btn" class="cta-pill cta-primary btn-sm">Done</button>
-                </div>
-            </aside>
-        </div>
-
-        <!-- Quick-Start Guide Modal -->
-        <div id="guide-modal" class="modal-root" aria-hidden="true">
-            <div class="overlay-backdrop" id="guide-backdrop"></div>
-            <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
-                <div class="modal-header">
-                    <div>
-                        <span class="drawer-kicker">Quick-Start Guide</span>
-                        <h2 id="guide-modal-title">How to Use Slideck</h2>
-                    </div>
-                    <button type="button" id="close-guide-btn" class="icon-close-btn" aria-label="Close guide">
-                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                            <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                        </svg>
-                    </button>
-                </div>
-
-                <div class="modal-body">
-                    <div class="guide-steps">
-                        <div class="guide-step">
-                            <span class="guide-step-num">1</span>
-                            <div>
-                                <h3>Upload a PDF Deck</h3>
-                                <p>Click <strong>Upload Slide (PDF only)</strong> or drag &amp; drop a local <code>.pdf</code> file onto the Presentation Deck card. All rendering happens privately on your device.</p>
-                            </div>
-                        </div>
-                        <div class="guide-step">
-                            <span class="guide-step-num">2</span>
-                            <div>
-                                <h3>Customize Voice Triggers</h3>
-                                <p>Open <strong>Voice Triggers</strong> to add, edit, or delete spoken phrases for advancing or rewinding slides. A built-in <strong>2.5-second cooldown</strong> prevents accidental double skips.</p>
-                            </div>
-                        </div>
-                        <div class="guide-step">
-                            <span class="guide-step-num">3</span>
-                            <div>
-                                <h3>Allow Microphone &amp; Present</h3>
-                                <p>Click <strong>Start Presentation</strong> and allow microphone access in Chrome or Edge. Watch the top bar for live transcript feedback and a green flash whenever a trigger fires.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="guide-shortcuts">
-                        <h4>Keyboard Fallbacks (Always Available)</h4>
-                        <div class="shortcut-grid">
-                            <div class="shortcut-item">
-                                <span class="kbd-group"><kbd>&rarr;</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></span>
-                                <span>Next slide</span>
-                            </div>
-                            <div class="shortcut-item">
-                                <span class="kbd-group"><kbd>&larr;</kbd> <kbd>PgUp</kbd></span>
-                                <span>Previous slide</span>
-                            </div>
-                            <div class="shortcut-item">
-                                <span class="kbd-group"><kbd>Esc</kbd></span>
-                                <span>Exit presentation</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" id="got-it-guide-btn" class="cta-pill cta-primary btn-sm">Got it</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Global Drag-and-Drop Overlay -->
-        <div id="global-drop-overlay" class="global-drop-overlay" aria-hidden="true">
-            <div class="global-drop-card">
-                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                    <rect x="6" y="6" width="36" height="36" rx="10" stroke="#2563EB" stroke-width="2.4" stroke-dasharray="5 4" fill="rgba(59,130,246,0.08)"/>
-                    <path d="M24 16v16M24 32l-6-6M24 32l6-6" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Primary & Secondary Pill Actions -->
+            <div class="hero-actions">
+              <button
+                type="button"
+                id="upload-trigger-btn"
+                class="cta-pill cta-primary"
+              >
+                <svg
+                  class="cta-icon"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M10 13V4.5M10 4.5L6.5 8M10 4.5L13.5 8"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M3.5 13.5v1.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-1.5"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                  />
                 </svg>
-                <h3>Drop your PDF presentation</h3>
-                <p>Release to load your slides into Slideck</p>
+                <span id="upload-btn-label">Upload Slide (PDF only)</span>
+                <svg
+                  class="arrow-icon"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3.5 8h9M9 4.5 12.5 8 9 11.5"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                id="open-triggers-btn"
+                class="cta-pill cta-secondary"
+              >
+                <svg
+                  class="cta-icon"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="7"
+                    y="2.5"
+                    width="6"
+                    height="9.5"
+                    rx="3"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                  />
+                  <path
+                    d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5M7.5 17.5h5"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <span>Voice Triggers</span>
+              </button>
             </div>
+
+            <!-- Quiet Micro-Hints -->
+            <div class="upload-hints" aria-label="Supported PDF upload methods">
+              <span class="upload-hint-pill">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M2.5 4.5A1.5 1.5 0 0 1 4 3h2.6l1.2 1.5H12a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7Z"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                Click to browse PDF
+              </span>
+              <span class="upload-hint-divider" aria-hidden="true"
+                >&middot;</span
+              >
+              <span class="upload-hint-pill">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect
+                    x="2.5"
+                    y="2.5"
+                    width="11"
+                    height="11"
+                    rx="2.5"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-dasharray="2.5 2"
+                  />
+                  <path
+                    d="M8 5.2v5.6M8 5.2L5.8 7.4M8 5.2l2.2 2.2"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                or drag &amp; drop anywhere
+              </span>
+              <span class="upload-hint-divider" aria-hidden="true"
+                >&middot;</span
+              >
+              <span class="upload-hint-pill">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 2.2 3.2 4.3v3.4c0 3 2 5.4 4.8 6.1 2.8-.7 4.8-3.1 4.8-6.1V4.3L8 2.2Z"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                100% on-device
+              </span>
+            </div>
+
+            <!-- Real Hidden PDF File Input -->
+            <input
+              type="file"
+              id="file-input"
+              class="visually-hidden"
+              accept="application/pdf,.pdf"
+            />
+          </div>
+
+          <!-- 3D Visual Centerpiece & Three Frosted Bento Cards -->
+          <section
+            class="hero-showcase"
+            aria-label="Slideck Live Status Dashboard"
+          >
+            <div class="visual-stage">
+              <img
+                src="assets/hero-3d-stage.jpg"
+                alt="3D illustration of a minimalist floating presentation screen with glowing blue soundwaves and a studio microphone"
+                class="hero-3d-image"
+              />
+            </div>
+
+            <div class="glass-cards-grid">
+              <!-- Card 1: Voice Triggers -->
+              <article
+                class="glass-card glass-card-interactive"
+                id="card-triggers"
+                tabindex="0"
+                role="button"
+                aria-label="Manage voice triggers"
+              >
+                <div class="glass-card-top">
+                  <span class="glass-card-title">Voice Triggers</span>
+                  <span class="card-badge-icon badge-amber" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none">
+                      <path
+                        d="M4 10v0M7 7v6M10 4.5v11M13 7.5v5M16 10v0"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </span>
+                </div>
+
+                <div class="glass-card-body card-body-split">
+                  <div class="mini-wave-graphic" aria-hidden="true">
+                    <svg viewBox="0 0 112 58" fill="none">
+                      <defs>
+                        <linearGradient
+                          id="wave-area"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="58"
+                          gradientUnits="userSpaceOnUse"
+                        >
+                          <stop
+                            offset="0%"
+                            stop-color="#F97316"
+                            stop-opacity="0.28"
+                          />
+                          <stop
+                            offset="100%"
+                            stop-color="#F97316"
+                            stop-opacity="0.01"
+                          />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M2 52 C10 42, 16 34, 24 41 C31 47, 36 18, 46 28 C54 36, 59 10, 69 24 C77 35, 84 16, 94 31 C100 40, 105 28, 110 24 L110 56 L2 56 Z"
+                        fill="url(#wave-area)"
+                      />
+                      <path
+                        d="M2 52 C10 42, 16 34, 24 41 C31 47, 36 18, 46 28 C54 36, 59 10, 69 24 C77 35, 84 16, 94 31 C100 40, 105 28, 110 24"
+                        stroke="#F59E0B"
+                        stroke-width="2.1"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </div>
+
+                  <div class="card-metric-col">
+                    <div class="card-metric-value" id="trigger-total-count">
+                      4 Phrases
+                    </div>
+                    <div class="card-metric-sub" id="trigger-breakdown">
+                      2 Next &middot; 2 Prev
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-footer-row">
+                  <div
+                    class="trigger-chips"
+                    id="trigger-preview-chips"
+                    aria-label="Active sample phrases"
+                  ></div>
+                  <span class="card-action-link" aria-hidden="true">
+                    Edit
+                    <svg viewBox="0 0 14 14" fill="none">
+                      <path
+                        d="M5 3.25 8.75 7 5 10.75"
+                        stroke="currentColor"
+                        stroke-width="1.65"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </div>
+              </article>
+
+              <!-- Card 2: Presentation Deck (Browse + Drag & Drop) -->
+              <article
+                class="glass-card glass-card-deck"
+                id="card-deck"
+                aria-label="Presentation Deck upload area"
+              >
+                <div class="glass-card-top">
+                  <span class="glass-card-title">Presentation Deck</span>
+                  <span
+                    class="card-badge-icon badge-emerald"
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 20 20" fill="none">
+                      <path
+                        d="M5.5 3.5h6l3 3v10a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M11.5 3.5v3h3M7.5 11h5M7.5 13.8h3.2"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </span>
+                </div>
+
+                <div class="glass-card-body card-body-split">
+                  <div
+                    class="deck-ring-wrap"
+                    id="deck-ring-wrap"
+                    aria-hidden="true"
+                  >
+                    <svg class="deck-ring-svg" viewBox="0 0 68 68">
+                      <circle class="deck-ring-track" cx="34" cy="34" r="27" />
+                      <circle
+                        class="deck-ring-progress"
+                        id="deck-ring-progress"
+                        cx="34"
+                        cy="34"
+                        r="27"
+                      />
+                    </svg>
+                    <span class="deck-ring-label" id="deck-ring-label"
+                      >PDF</span
+                    >
+                  </div>
+
+                  <div class="card-metric-col">
+                    <div class="card-metric-value" id="deck-slide-count">
+                      No PDF yet
+                    </div>
+                    <p
+                      id="file-status"
+                      class="status-text deck-file-status"
+                      aria-live="polite"
+                    >
+                      Choose or drop a .pdf file
+                    </p>
+                  </div>
+                </div>
+
+                <div class="deck-upload-methods">
+                  <button
+                    type="button"
+                    id="card-browse-btn"
+                    class="deck-method-btn"
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M2.5 4.5A1.5 1.5 0 0 1 4 3h2.6l1.2 1.5H12a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7Z"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                    <span>Browse File</span>
+                  </button>
+                  <span class="deck-drop-badge">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <rect
+                        x="2.2"
+                        y="2.2"
+                        width="11.6"
+                        height="11.6"
+                        rx="2.5"
+                        stroke="currentColor"
+                        stroke-width="1.35"
+                        stroke-dasharray="2.5 2"
+                      />
+                      <path
+                        d="M8 5.2v5.6M8 10.8L5.8 8.6M8 10.8l2.2-2.2"
+                        stroke="currentColor"
+                        stroke-width="1.35"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                    <span>Drop PDF here</span>
+                  </span>
+                </div>
+              </article>
+
+              <!-- Card 3: Ready to Present -->
+              <article class="glass-card glass-card-ready" id="card-ready">
+                <div class="glass-card-top">
+                  <span class="glass-card-title">Ready to Present</span>
+                  <span class="card-badge-icon badge-blue" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none">
+                      <polygon points="7,5 15.5,10 7,15" fill="currentColor" />
+                    </svg>
+                  </span>
+                </div>
+
+                <div class="glass-card-body card-body-split">
+                  <div
+                    class="audio-bars-graphic"
+                    id="audio-bars-graphic"
+                    aria-hidden="true"
+                  >
+                    <span style="--bar-h: 46%"></span>
+                    <span style="--bar-h: 72%"></span>
+                    <span style="--bar-h: 94%"></span>
+                    <span style="--bar-h: 62%"></span>
+                    <span style="--bar-h: 84%"></span>
+                    <span style="--bar-h: 42%"></span>
+                  </div>
+
+                  <div class="card-metric-col">
+                    <div class="card-metric-value" id="mic-readiness-label">
+                      Voice Ready
+                    </div>
+                    <div class="card-metric-sub" id="mic-readiness-sub">
+                      Upload a PDF to begin
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  id="present-btn"
+                  class="card-present-btn"
+                  disabled
+                >
+                  <span>Start Presentation</span>
+                  <svg
+                    class="arrow-icon"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M3.5 8h9M9 4.5 12.5 8 9 11.5"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </article>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- Floating Translucent Slide-Over Sheet: Voice Triggers Manager (Gesture-Draggable) -->
+      <div id="triggers-drawer" class="drawer-root" aria-hidden="true">
+        <div class="overlay-backdrop" id="triggers-backdrop"></div>
+        <aside
+          class="drawer-panel"
+          id="triggers-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="drawer-title"
+        >
+          <div class="sheet-grabber-area" id="drawer-grabber" aria-hidden="true">
+            <span class="sheet-grabber-pill"></span>
+          </div>
+
+          <div class="drawer-header">
+            <div>
+              <span class="drawer-kicker">Voice Control</span>
+              <h2 id="drawer-title">Voice Triggers</h2>
+            </div>
+            <button
+              type="button"
+              id="close-triggers-btn"
+              class="icon-close-btn"
+              aria-label="Close voice triggers panel"
+            >
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M5.5 5.5l9 9M14.5 5.5l-9 9"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div class="drawer-toolbar">
+            <p class="drawer-desc">
+              Matched case-insensitively and saved locally in your browser.
+            </p>
+            <button id="reset-phrases-btn" type="button" class="btn-secondary">
+              Reset Defaults
+            </button>
+          </div>
+
+          <div class="drawer-body">
+            <div class="phrase-section">
+              <label for="next-input" class="phrase-label">
+                <span class="phrase-dot dot-next" aria-hidden="true"></span>
+                <span>Next Slide Phrases</span>
+              </label>
+              <div class="phrase-input-row">
+                <input
+                  type="text"
+                  id="next-input"
+                  placeholder="e.g., let's move on to next slide"
+                  autocomplete="off"
+                />
+                <button id="add-next-btn" type="button" class="btn-add">
+                  Add
+                </button>
+              </div>
+              <ul id="next-list" class="phrase-list"></ul>
+            </div>
+
+            <div class="phrase-section">
+              <label for="prev-input" class="phrase-label">
+                <span class="phrase-dot dot-prev" aria-hidden="true"></span>
+                <span>Previous Slide Phrases</span>
+              </label>
+              <div class="phrase-input-row">
+                <input
+                  type="text"
+                  id="prev-input"
+                  placeholder="e.g., in the previous slide"
+                  autocomplete="off"
+                />
+                <button id="add-prev-btn" type="button" class="btn-add">
+                  Add
+                </button>
+              </div>
+              <ul id="prev-list" class="phrase-list"></ul>
+            </div>
+
+            <div
+              id="phrase-feedback-bar"
+              class="phrase-feedback-bar"
+              aria-live="polite"
+            >
+              <p id="phrase-feedback" class="status-text"></p>
+              <button
+                type="button"
+                id="undo-phrase-btn"
+                class="undo-btn hidden"
+              >
+                Undo
+              </button>
+            </div>
+          </div>
+
+          <div class="drawer-footer">
+            <span class="drawer-tip"
+              >2.5s cooldown prevents double skips</span
+            >
+            <button
+              type="button"
+              id="done-triggers-btn"
+              class="cta-pill cta-primary btn-sm"
+            >
+              Done
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Quick-Start Guide Modal (Origin-Anchored & Gesture-Dismissible) -->
+      <div id="guide-modal" class="modal-root" aria-hidden="true">
+        <div class="overlay-backdrop" id="guide-backdrop"></div>
+        <div
+          class="modal-dialog"
+          id="guide-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="guide-modal-title"
+        >
+          <div class="sheet-grabber-area" id="guide-grabber" aria-hidden="true">
+            <span class="sheet-grabber-pill"></span>
+          </div>
+
+          <div class="modal-header">
+            <div>
+              <span class="drawer-kicker">Quick Start</span>
+              <h2 id="guide-modal-title">How Slideck Works</h2>
+            </div>
+            <button
+              type="button"
+              id="close-guide-btn"
+              class="icon-close-btn"
+              aria-label="Close guide"
+            >
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M5.5 5.5l9 9M14.5 5.5l-9 9"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div class="modal-body">
+            <div class="guide-steps">
+              <div class="guide-step">
+                <span class="guide-step-num">1</span>
+                <div>
+                  <h3>Load a PDF Deck</h3>
+                  <p>
+                    Click <strong>Upload Slide (PDF only)</strong> or drag &amp;
+                    drop a local <code>.pdf</code> anywhere on the page. Every
+                    slide renders privately on your device.
+                  </p>
+                </div>
+              </div>
+              <div class="guide-step">
+                <span class="guide-step-num">2</span>
+                <div>
+                  <h3>Tune Your Voice Triggers</h3>
+                  <p>
+                    Open <strong>Voice Triggers</strong> to add, edit, or remove
+                    phrases for advancing and rewinding. A built-in
+                    <strong>2.5-second cooldown</strong> guards against
+                    accidental double skips.
+                  </p>
+                </div>
+              </div>
+              <div class="guide-step">
+                <span class="guide-step-num">3</span>
+                <div>
+                  <h3>Present Hands-Free</h3>
+                  <p>
+                    Click <strong>Start Presentation</strong> and allow
+                    microphone access in Chrome or Edge. The floating top bar
+                    shows live speech recognition and flashes green when a
+                    trigger fires. You can also swipe slides directly.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-shortcuts">
+              <h4>Keyboard &amp; Touch Controls</h4>
+              <div class="shortcut-grid">
+                <div class="shortcut-item">
+                  <span class="kbd-group"
+                    ><kbd>&rarr;</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></span
+                  >
+                  <span>Next slide</span>
+                </div>
+                <div class="shortcut-item">
+                  <span class="kbd-group"
+                    ><kbd>&larr;</kbd> <kbd>PgUp</kbd></span
+                  >
+                  <span>Previous slide</span>
+                </div>
+                <div class="shortcut-item">
+                  <span class="kbd-group"><kbd>Swipe</kbd></span>
+                  <span>Drag left or right on stage</span>
+                </div>
+                <div class="shortcut-item">
+                  <span class="kbd-group"><kbd>Esc</kbd></span>
+                  <span>Exit presentation</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              id="got-it-guide-btn"
+              class="cta-pill cta-primary btn-sm"
+            >
+              Done
+            </button>
+          </div>
         </div>
+      </div>
+
+      <!-- Global Drag-and-Drop Materializing Veil -->
+      <div
+        id="global-drop-overlay"
+        class="global-drop-overlay"
+        aria-hidden="true"
+      >
+        <div class="global-drop-card">
+          <div class="global-drop-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <rect
+                x="6"
+                y="6"
+                width="36"
+                height="36"
+                rx="11"
+                stroke="#2563EB"
+                stroke-width="2.2"
+                stroke-dasharray="5 4"
+                fill="rgba(59,130,246,0.08)"
+              />
+              <path
+                d="M24 16v16M24 32l-6-6M24 32l6-6"
+                stroke="#2563EB"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <h3>Drop PDF to Load</h3>
+          <p>Release anywhere to prepare your presentation deck</p>
+        </div>
+      </div>
     </div>
 
-    <!-- Fullscreen Presentation Stage (100% Preserved IDs) -->
+    <!-- Fullscreen Presentation Stage (All Original IDs Preserved) -->
     <div id="presentation-stage" class="hidden">
-        <div id="status-bar">
-            <span id="mic-status">Mic: Off</span>
-            <span id="heard-text">Waiting for speech...</span>
-            <span id="slide-counter">Slide 0 / 0</span>
-            <button id="exit-btn" type="button">Exit</button>
+      <div id="status-bar" class="stage-hud">
+        <div class="hud-group hud-mic-group">
+          <span class="hud-mic-dot" id="hud-mic-dot" aria-hidden="true"></span>
+          <span id="mic-status">Mic: Off</span>
         </div>
+
+        <span id="heard-text">Waiting for speech...</span>
+
+        <div class="hud-group hud-controls-group">
+          <button
+            type="button"
+            id="stage-prev-btn"
+            class="hud-nav-btn"
+            aria-label="Previous slide"
+            title="Previous slide (←)"
+          >
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M9.75 3.75 5.5 8l4.25 4.25"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <span id="slide-counter">Slide 0 / 0</span>
+          <button
+            type="button"
+            id="stage-next-btn"
+            class="hud-nav-btn"
+            aria-label="Next slide"
+            title="Next slide (→)"
+          >
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M6.25 3.75 10.5 8l-4.25 4.25"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <button id="exit-btn" type="button">Exit</button>
+        </div>
+      </div>
+
+      <div class="slide-viewport" id="slide-viewport">
         <canvas id="slide-canvas"></canvas>
+      </div>
     </div>
 
     <script src="app.js"></script>
-</body>
+  </body>
 </html>
