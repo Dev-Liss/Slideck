@@ -162,29 +162,42 @@
               >
                 How It Works
               </a>
-              <a
-                href="https://github.com/Dev-Liss/Slideck"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="pill-nav-item pill-nav-external"
-              >
-                GitHub
-                <svg
-                  class="icon-external"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M6 4h6v6M12 4L4.5 11.5"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </a>
             </nav>
+
+            <a
+              href="https://github.com/Dev-Liss/Slideck"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cta-pill cta-primary nav-github-btn"
+            >
+              <svg
+                class="cta-icon"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                  d="M10 2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 10 2Z"
+                />
+              </svg>
+              <span>GitHub</span>
+              <svg
+                class="icon-external nav-github-arrow"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6 4h6v6M12 4L4.5 11.5"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </a>
           </div>
         </header>
 
@@ -263,77 +276,6 @@
                 <span>Explore Desktop Studio</span>
               </a>
             </div>
-
-            <!-- Quiet Micro-Hints -->
-            <div class="upload-hints" aria-label="Windows release details">
-              <span class="upload-hint-pill">
-                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path
-                    d="M8 2.2 3.2 4.3v3.4c0 3 2 5.4 4.8 6.1 2.8-.7 4.8-3.1 4.8-6.1V4.3L8 2.2Z"
-                    stroke="currentColor"
-                    stroke-width="1.35"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                Windows 10 &amp; 11 (64-bit)
-              </span>
-              <span class="upload-hint-divider" aria-hidden="true">&middot;</span>
-              <span class="upload-hint-pill">
-                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <circle
-                    cx="8"
-                    cy="8"
-                    r="5.5"
-                    stroke="currentColor"
-                    stroke-width="1.35"
-                  />
-                  <path
-                    d="M5.7 8.1 7.3 9.7 10.6 6.4"
-                    stroke="currentColor"
-                    stroke-width="1.4"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <span class="js-release-meta">Installer (.exe) &middot; Offline Engine Bundled</span>
-              </span>
-              <span class="upload-hint-divider" aria-hidden="true">&middot;</span>
-              <span class="upload-hint-pill">
-                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path
-                    d="M5.8 5.2 3 8l2.8 2.8M10.2 5.2 13 8l-2.8 2.8M8.8 3.6 7.2 12.4"
-                    stroke="currentColor"
-                    stroke-width="1.35"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                Free &amp; Open Source
-              </span>
-            </div>
-
-            <!-- Subtle SmartScreen Note for Unsigned Open-Source Build -->
-            <p class="smartscreen-note">
-              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <circle
-                  cx="8"
-                  cy="8"
-                  r="6"
-                  stroke="currentColor"
-                  stroke-width="1.35"
-                />
-                <path
-                  d="M8 7.2v3.6M8 5.1h.01"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                />
-              </svg>
-              <span>
-                Unsigned open-source installer: if Windows SmartScreen appears,
-                click <strong>More info &rarr; Run anyway</strong>.
-              </span>
-            </p>
           </div>
 
           <!-- 3D Visual Centerpiece -->
@@ -347,6 +289,79 @@
                 alt="3D illustration of a minimalist floating presentation screen with glowing blue soundwaves and a studio microphone"
                 class="hero-3d-image"
               />
+            </div>
+
+            <div class="hero-meta-below">
+              <!-- Quiet Micro-Hints -->
+              <div class="upload-hints" aria-label="Windows release details">
+                <span class="upload-hint-pill">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M8 2.2 3.2 4.3v3.4c0 3 2 5.4 4.8 6.1 2.8-.7 4.8-3.1 4.8-6.1V4.3L8 2.2Z"
+                      stroke="currentColor"
+                      stroke-width="1.35"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  Windows 10 &amp; 11 (64-bit)
+                </span>
+                <span class="upload-hint-divider" aria-hidden="true">&middot;</span>
+                <span class="upload-hint-pill">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle
+                      cx="8"
+                      cy="8"
+                      r="5.5"
+                      stroke="currentColor"
+                      stroke-width="1.35"
+                    />
+                    <path
+                      d="M5.7 8.1 7.3 9.7 10.6 6.4"
+                      stroke="currentColor"
+                      stroke-width="1.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <span class="js-release-meta">Installer (.exe) &middot; Offline Engine Bundled</span>
+                </span>
+                <span class="upload-hint-divider" aria-hidden="true">&middot;</span>
+                <span class="upload-hint-pill">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M5.8 5.2 3 8l2.8 2.8M10.2 5.2 13 8l-2.8 2.8M8.8 3.6 7.2 12.4"
+                      stroke="currentColor"
+                      stroke-width="1.35"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  Free &amp; Open Source
+                </span>
+              </div>
+
+              <!-- Subtle SmartScreen Note for Unsigned Open-Source Build -->
+              <p class="smartscreen-note">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle
+                    cx="8"
+                    cy="8"
+                    r="6"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                  />
+                  <path
+                    d="M8 7.2v3.6M8 5.1h.01"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <span>
+                  Unsigned open-source installer: if Windows SmartScreen appears,
+                  click <strong>More info &rarr; Run anyway</strong>.
+                </span>
+              </p>
             </div>
           </section>
         </main>
