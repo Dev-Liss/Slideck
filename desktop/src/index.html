@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Slideck Studio</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="vendor/pdfjs/pdf.min.js"></script>
+    <script src="vendor/vosk/vosk.js"></script>
+  </head>
+  <body>
+    <div id="studio-shell" class="studio-shell">
+      <!-- Custom Frameless Desktop Window Titlebar -->
+      <header class="titlebar" id="titlebar">
+        <div class="titlebar-left">
+          <img
+            src="assets/slideck-logo.svg"
+            alt=""
+            class="titlebar-icon"
+            aria-hidden="true"
+          />
+          <span class="titlebar-brand">Slideck</span>
+          <span class="titlebar-sep" aria-hidden="true">/</span>
+          <span class="titlebar-deck-name" id="titlebar-deck-name">
+            No presentation loaded
+          </span>
+        </div>
+
+        <div class="titlebar-right">
+          <button
+            type="button"
+            id="open-shortcuts-btn"
+            class="titlebar-tool-btn"
+            title="Keyboard shortcuts & guide"
+            aria-label="Keyboard shortcuts and guide"
+          >
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle
+                cx="8"
+                cy="8"
+                r="6"
+                stroke="currentColor"
+                stroke-width="1.4"
+              />
+              <path
+                d="M6.5 6.4a1.6 1.6 0 1 1 2.4 1.4c-.5.3-.9.7-.9 1.3v.3M8 11.4h.01"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span>Shortcuts</span>
+          </button>
+
+          <div class="win-controls" aria-label="Window controls">
+            <button
+              type="button"
+              id="win-min-btn"
+              class="win-btn"
+              aria-label="Minimize"
+              title="Minimize"
+            >
+              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2 6h8" stroke="currentColor" stroke-width="1.2" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="win-max-btn"
+              class="win-btn"
+              aria-label="Maximize"
+              title="Maximize"
+            >
+              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <rect
+                  x="2.2"
+                  y="2.2"
+                  width="7.6"
+                  height="7.6"
+                  rx="1"
+                  stroke="currentColor"
+                  stroke-width="1.2"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="win-close-btn"
+              class="win-btn win-btn-close"
+              aria-label="Close"
+              title="Close"
+            >
+              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path
+                  d="M2.5 2.5l7 7M9.5 2.5l-7 7"
+                  stroke="currentColor"
+                  stroke-width="1.25"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 2-Pane Fixed Desktop Studio Workspace -->
+      <div class="studio-workspace">
+        <!-- Left Main Pane: Deck Stage + Thumbnail Filmstrip -->
+        <main class="stage-pane" id="stage-pane">
+          <!-- Deck Toolbar (Visible when a PDF is loaded) -->
+          <div class="deck-toolbar hidden" id="deck-toolbar">
+            <div class="deck-toolbar-left">
+              <span class="deck-slide-pill" id="preview-slide-counter">
+                Slide 1 of 1
+              </span>
+              <div class="preview-steppers">
+                <button
+                  type="button"
+                  id="preview-prev-btn"
+                  class="icon-btn"
+                  title="Previous slide preview"
+                  aria-label="Previous slide preview"
+                >
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M9.75 3.75 5.5 8l4.25 4.25"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  id="preview-next-btn"
+                  class="icon-btn"
+                  title="Next slide preview"
+                  aria-label="Next slide preview"
+                >
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M6.25 3.75 10.5 8l-4.25 4.25"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="deck-toolbar-right">
+              <button type="button" id="change-pdf-btn" class="toolbar-btn">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M2.5 4.5A1.5 1.5 0 0 1 4 3h2.6l1.2 1.5H12a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7Z"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span>Open Another PDF</span>
+              </button>
+              <button
+                type="button"
+                id="close-pdf-btn"
+                class="toolbar-btn toolbar-btn-ghost"
+                title="Unload current deck"
+              >
+                Close Deck
+              </button>
+            </div>
+          </div>
+
+          <!-- Empty State Drop Zone -->
+          <div class="empty-stage" id="empty-stage">
+            <div class="empty-drop-card" id="empty-drop-card">
+              <div class="empty-icon-ring" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                  <path
+                    d="M12 7.5h11l6.5 6.5v18.5a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2v-23a2 2 0 0 1 2-2Z"
+                    stroke="#2563EB"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                    fill="rgba(59,130,246,0.08)"
+                  />
+                  <path
+                    d="M23 7.5V14h6.5M20 26.5v-8M20 18.5l-3.2 3.2M20 18.5l3.2 3.2"
+                    stroke="#2563EB"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+              <h1>Open a PDF Presentation</h1>
+              <p>
+                Drag and drop any local <code>.pdf</code> slide deck here, or
+                browse from your computer.
+              </p>
+
+              <div class="empty-actions">
+                <button
+                  type="button"
+                  id="open-pdf-btn"
+                  class="primary-btn"
+                >
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M2.5 4.5A1.5 1.5 0 0 1 4 3h2.6l1.2 1.5H12a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7Z"
+                      stroke="currentColor"
+                      stroke-width="1.45"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <span>Browse PDF File...</span>
+                  <kbd class="btn-kbd">Ctrl+O</kbd>
+                </button>
+              </div>
+
+              <p
+                id="deck-error-msg"
+                class="inline-error hidden"
+                role="alert"
+              ></p>
+
+              <div class="empty-badges">
+                <span>100% On-Device PDF Engine</span>
+                <span aria-hidden="true">&middot;</span>
+                <span>Zero Internet Required</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Loaded Deck Preview Canvas -->
+          <div class="preview-stage hidden" id="preview-stage">
+            <div class="preview-canvas-wrap">
+              <canvas id="preview-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Bottom Slide Thumbnail Filmstrip -->
+          <div
+            class="filmstrip-bar hidden"
+            id="filmstrip-bar"
+            aria-label="Slide thumbnails"
+          >
+            <div class="filmstrip-track" id="filmstrip-track"></div>
+          </div>
+        </main>
+
+        <!-- Right Inspector Sidebar: Microphone, Voice Test, Triggers & Present CTA -->
+        <aside class="inspector-sidebar" aria-label="Voice Control Inspector">
+          <!-- Section 1: Microphone & Offline Voice Test -->
+          <section class="inspector-card mic-inspector">
+            <div class="inspector-header">
+              <span class="inspector-title">Microphone &amp; Voice Test</span>
+              <span
+                class="engine-badge is-loading"
+                id="engine-status-badge"
+                title="Offline Vosk speech engine status"
+              >
+                <span class="engine-dot" aria-hidden="true"></span>
+                <span id="engine-status-text">Loading Engine...</span>
+              </span>
+            </div>
+
+            <div class="mic-picker-row">
+              <select
+                id="mic-select"
+                class="mic-select"
+                aria-label="Select microphone input device"
+              >
+                <option value="">System Default Microphone</option>
+              </select>
+              <button
+                type="button"
+                id="refresh-mics-btn"
+                class="icon-btn"
+                title="Refresh microphones"
+                aria-label="Refresh microphones"
+              >
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M13 8a5 5 0 1 1-1.35-3.42M13 3v2.5h-2.5"
+                    stroke="currentColor"
+                    stroke-width="1.45"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Live Audio Level Meter + Voice Test Toggle -->
+            <div class="meter-controls-row">
+              <div
+                class="audio-meter"
+                role="progressbar"
+                aria-label="Live microphone input level"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+                id="audio-meter"
+              >
+                <div class="audio-meter-fill" id="audio-meter-fill"></div>
+              </div>
+              <button
+                type="button"
+                id="voice-test-btn"
+                class="test-toggle-btn"
+              >
+                <span class="test-dot" aria-hidden="true"></span>
+                <span id="voice-test-label">Test Voice</span>
+              </button>
+            </div>
+
+            <div
+              class="voice-test-readout"
+              id="voice-test-readout"
+              aria-live="polite"
+            >
+              Click <strong>Test Voice</strong> to check mic levels &amp;
+              trigger matching before presenting.
+            </div>
+          </section>
+
+          <!-- Section 2: Voice Triggers Editor (Scrollable) -->
+          <section class="inspector-triggers">
+            <div class="inspector-header triggers-header">
+              <div>
+                <span class="inspector-title">Voice Triggers</span>
+                <span class="triggers-sub">2.5s cooldown &middot; saved locally</span>
+              </div>
+              <button
+                type="button"
+                id="reset-phrases-btn"
+                class="link-btn"
+                title="Restore built-in phrases"
+              >
+                Reset Defaults
+              </button>
+            </div>
+
+            <div class="triggers-scroll">
+              <div class="phrase-group">
+                <label for="next-input" class="phrase-group-label">
+                  <span class="phrase-dot dot-next" aria-hidden="true"></span>
+                  <span>Next Slide Phrases</span>
+                </label>
+                <div class="phrase-input-row">
+                  <input
+                    type="text"
+                    id="next-input"
+                    placeholder="e.g., next slide, move on"
+                    autocomplete="off"
+                  />
+                  <button type="button" id="add-next-btn" class="add-btn">
+                    Add
+                  </button>
+                </div>
+                <ul id="next-list" class="phrase-list"></ul>
+              </div>
+
+              <div class="phrase-group">
+                <label for="prev-input" class="phrase-group-label">
+                  <span class="phrase-dot dot-prev" aria-hidden="true"></span>
+                  <span>Previous Slide Phrases</span>
+                </label>
+                <div class="phrase-input-row">
+                  <input
+                    type="text"
+                    id="prev-input"
+                    placeholder="e.g., previous slide, go back"
+                    autocomplete="off"
+                  />
+                  <button type="button" id="add-prev-btn" class="add-btn">
+                    Add
+                  </button>
+                </div>
+                <ul id="prev-list" class="phrase-list"></ul>
+              </div>
+
+              <div
+                id="phrase-feedback-bar"
+                class="phrase-feedback-bar"
+                aria-live="polite"
+              >
+                <span id="phrase-feedback"></span>
+                <button
+                  type="button"
+                  id="undo-phrase-btn"
+                  class="undo-btn hidden"
+                >
+                  Undo
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Pinned Bottom Present Action Dock -->
+          <div class="inspector-footer">
+            <button
+              type="button"
+              id="present-btn"
+              class="present-cta-btn"
+              disabled
+            >
+              <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <polygon points="5,3.5 14.5,9 5,14.5" fill="currentColor" />
+              </svg>
+              <span>Start Presentation</span>
+              <kbd class="present-kbd">F5</kbd>
+            </button>
+            <p class="present-hint" id="present-hint">
+              Open a PDF deck to start presenting
+            </p>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Global Drag-and-Drop Overlay -->
+      <div
+        id="global-drop-overlay"
+        class="global-drop-overlay"
+        aria-hidden="true"
+      >
+        <div class="global-drop-card">
+          <h3>Drop PDF to Open</h3>
+          <p>Release anywhere to load your presentation in Slideck Studio</p>
+        </div>
+      </div>
+
+      <!-- Keyboard Shortcuts & Offline Engine Info Modal -->
+      <div id="shortcuts-modal" class="modal-root hidden" aria-hidden="true">
+        <div class="modal-backdrop" id="shortcuts-backdrop"></div>
+        <div
+          class="modal-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shortcuts-title"
+        >
+          <div class="modal-header">
+            <div>
+              <span class="modal-kicker">Slideck Desktop</span>
+              <h2 id="shortcuts-title">Shortcuts &amp; Controls</h2>
+            </div>
+            <button
+              type="button"
+              id="close-shortcuts-btn"
+              class="icon-btn"
+              aria-label="Close shortcuts"
+            >
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M4 4l8 8M12 4l-8 8"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+          <div class="modal-body">
+            <div class="shortcut-list">
+              <div class="shortcut-row">
+                <span>Open PDF presentation</span>
+                <span><kbd>Ctrl</kbd> + <kbd>O</kbd></span>
+              </div>
+              <div class="shortcut-row">
+                <span>Start fullscreen presentation</span>
+                <span><kbd>F5</kbd></span>
+              </div>
+              <div class="shortcut-row">
+                <span>Next slide (while presenting)</span>
+                <span><kbd>&rarr;</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></span>
+              </div>
+              <div class="shortcut-row">
+                <span>Previous slide (while presenting)</span>
+                <span><kbd>&larr;</kbd> <kbd>PgUp</kbd></span>
+              </div>
+              <div class="shortcut-row">
+                <span>Drag slide left / right</span>
+                <span><kbd>Swipe</kbd></span>
+              </div>
+              <div class="shortcut-row">
+                <span>Exit presentation</span>
+                <span><kbd>Esc</kbd></span>
+              </div>
+            </div>
+            <p class="modal-footnote" id="modal-app-version">
+              Slideck Desktop &middot; 100% Offline Speech &amp; PDF Engine
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fullscreen Presentation Stage -->
+    <div id="presentation-stage" class="hidden">
+      <div id="status-bar" class="stage-hud">
+        <div class="hud-group hud-mic-group">
+          <span class="hud-mic-dot" id="hud-mic-dot" aria-hidden="true"></span>
+          <span id="mic-status">Mic: Starting...</span>
+        </div>
+
+        <span id="heard-text">Listening offline...</span>
+
+        <div class="hud-group hud-controls-group">
+          <button
+            type="button"
+            id="stage-prev-btn"
+            class="hud-nav-btn"
+            aria-label="Previous slide"
+            title="Previous slide (←)"
+          >
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M9.75 3.75 5.5 8l4.25 4.25"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <span id="slide-counter">Slide 0 / 0</span>
+          <button
+            type="button"
+            id="stage-next-btn"
+            class="hud-nav-btn"
+            aria-label="Next slide"
+            title="Next slide (→)"
+          >
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M6.25 3.75 10.5 8l-4.25 4.25"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <button id="exit-btn" type="button">Exit</button>
+        </div>
+      </div>
+
+      <div class="slide-viewport" id="slide-viewport">
+        <canvas id="slide-canvas"></canvas>
+      </div>
+    </div>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>

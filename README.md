@@ -1,64 +1,70 @@
 # Slideck
 
-A lightweight, client-side **voice-controlled PDF presentation app** built with vanilla HTML, CSS, and JavaScript. Upload a PDF deck, configure spoken trigger phrases, and present hands-free in fullscreen with full keyboard fallback.
+A 100% offline, voice-controlled PDF presentation studio for Windows — organized as a monorepo with **Slideck Web** (product showcase site) and **Slideck Desktop** (Electron desktop app & `.exe` installer).
 
-## Features
+## Repository Structure
 
-- **Voice-Triggered Slide Navigation:** Uses the browser Web Speech API to listen for custom "Next" and "Previous" phrases while you present, with a 2.5-second cooldown and visual slide-counter flash feedback.
-- **Persistent Phrase Management:** Add, inline-edit, delete, or reset trigger phrases to defaults. Phrases are normalized automatically (case and punctuation insensitive) and saved in `localStorage`.
-- **Client-Side PDF Rendering:** Loads and renders local `.pdf` decks directly in the browser via PDF.js—your slides never leave your machine.
-- **Graceful Browser & Mic Fallbacks:** Browsers without Web Speech API support (or sessions with microphone permission denied) display a clear status notice and continue working seamlessly in keyboard-only mode.
-- **Synced Fullscreen Lifecycle:** Entering presentation mode opens fullscreen and activates the microphone; clicking **Exit** or pressing `Esc` cleanly stops the microphone and returns to setup.
-
-## Quick Start
-
-Slideck requires no build step or package installation. Serve the repository over `http://localhost` so the browser treats it as a secure context for microphone permissions and PDF.js workers (avoid opening `index.html` directly via `file://`).
-
-### Using Python
-```bash
-python -m http.server 8000
+```text
+Slideck/
+├── web/                  # Slideck Web — static product showcase hosted on GitHub Pages
+│   ├── index.html
+│   ├── style.css
+│   ├── main.js
+│   └── assets/
+├── desktop/              # Slideck Desktop — Electron studio app & Windows .exe installer
+│   ├── package.json
+│   ├── scripts/
+│   ├── build/
+│   └── src/
+└── .github/workflows/    # Automated GitHub Pages deploy & Windows .exe release pipelines
 ```
 
-### Using Node.js
+## Slideck Desktop (`desktop/`)
+
+### Features
+- **Native 2-Pane Studio Workspace:** Custom frameless desktop titlebar, drag-and-drop PDF loader, live slide preview canvas, and clickable bottom thumbnail filmstrip.
+- **100% Offline Streaming Speech Recognition:** Bundles an on-device Vosk English speech model (`vosk-model-small-en-us-0.15`) and local `pdf.js` — zero internet connection, zero API keys, and your slides never leave your machine.
+- **Microphone Picker & Live Voice Test:** Choose your exact headset or lapel microphone, watch live audio input levels, and test voice trigger matching directly in the studio before presenting.
+- **Custom Voice Triggers:** Add, inline-edit, delete (with Undo), or reset "Next" and "Previous" spoken phrases with a built-in 2.5-second anti-skip cooldown.
+- **Fullscreen Presentation Stage:** Floating auto-hiding HUD with live heard transcript, green slide-counter trigger flash, keyboard shortcuts (`→`/`Space`/`PgDn`, `←`/`PgUp`, `Esc`), and 1:1 horizontal swipe gestures.
+
+### Local Development
+Requires **Node.js 20+**.
+
 ```bash
-npx serve -l 8000
+cd desktop
+npm install
+npm start
 ```
 
-Then open **`http://localhost:8000`** in Chrome or Edge.
+> On the first run, `npm run prepare-assets` automatically copies local `pdf.js` + `vosk-browser` into `desktop/src/vendor/` and downloads the ~40 MB offline Vosk English model into `desktop/resources/models/` (gitignored).
 
-## Browser Support
+### Build Windows Installer (`Slideck-Setup.exe`)
 
-| Browser | Voice Triggers | Keyboard Presenting | Notes |
-|---|---|---|---|
-| **Google Chrome** | Supported | Supported | Recommended for full voice control |
-| **Microsoft Edge** | Supported | Supported | Recommended for full voice control |
-| **Mozilla Firefox** | Not supported | Supported | Shows warning banner; uses keyboard-only mode |
-| **Safari** | Limited / Varies | Supported | Falls back to keyboard-only mode if unavailable |
+```bash
+cd desktop
+npm run dist:win
+```
 
-## How to Use
+The installer is generated at `desktop/dist/Slideck-Setup.exe`.
 
-1. **Configure Voice Triggers:**
-   - Default **Next** triggers: `next slide`, `let's move on`
-   - Default **Previous** triggers: `previous slide`, `go back`
-   - Type a phrase and click **Add** (or press `Enter`) to add custom triggers.
-   - Use **Edit** (press `Enter` to save, `Esc` to cancel) or **Delete** on any phrase, or click **Reset to Defaults** to restore built-in phrases.
-2. **Upload a PDF:**
-   - Choose a local `.pdf` file under **Upload Presentation (PDF)**. Once loaded, the file name and slide count are shown and **Start Presentation** is enabled.
-3. **Present:**
-   - Click **Start Presentation** and allow microphone access when prompted.
-   - Speak any configured phrase or use keyboard shortcuts to navigate slides.
+## Slideck Web (`web/`)
 
-### Keyboard Shortcuts (Presentation Mode)
+Static product showcase website designed for **GitHub Pages**. All interactive app features have been moved to `desktop/`; the web showcase links directly to the latest `Slideck-Setup.exe` GitHub Release download URL so visitors download the installer directly from the website.
 
-| Key | Action |
-|---|---|
-| `→` / `PageDown` / `Space` | Next slide |
-| `←` / `PageUp` | Previous slide |
-| `Esc` | Exit fullscreen and stop presentation |
+### Preview Locally
 
-## Notes & Troubleshooting
+```bash
+python -m http.server 8000 --directory web
+```
 
-- **Internet connection required:** PDF.js is loaded from CDN, and Chrome/Edge's Web Speech API requires an active internet connection for speech recognition.
-- **Microphone permission denied:** If mic access is blocked, Slideck stops retrying automatically, shows `Mic: Permission Denied` in the status bar, and keeps keyboard navigation active. Re-enable microphone access in your browser's site settings and start presenting again.
-- **Accidental double triggers:** A built-in **2.5-second cooldown** prevents the same spoken phrase from skipping multiple slides while interim speech results update.
-- **Encrypted PDFs:** Password-protected or corrupted PDF files cannot be rendered and will show an error in the upload card.
+Then open `http://localhost:8000`.
+
+## Automated Deployment & Releases
+
+1. **GitHub Pages (`deploy-web.yml`):**
+   - Enable **Settings → Pages → Source: GitHub Actions** once in the repository settings.
+   - Pushing changes under `web/` to `main` automatically deploys Slideck Web.
+2. **Windows `.exe` Releases (`release-desktop.yml`):**
+   - Push a version tag (e.g., `git tag v1.0.0 && git push origin v1.0.0`) or trigger the workflow manually from the **Actions** tab.
+   - GitHub Actions builds `Slideck-Setup.exe` with the offline speech model bundled and publishes it to **GitHub Releases**, automatically updating the direct download button on Slideck Web.

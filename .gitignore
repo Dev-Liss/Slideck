@@ -1,3 +1,10 @@
-# Ignore local planning and reference resources
+# Local planning and reference resources
 Resources/
 .agents/
+
+# Desktop dependencies, generated vendor files, offline models, and build artifacts
+desktop/node_modules/
+desktop/dist/
+desktop/resources/models/
+desktop/src/vendor/
+*.log

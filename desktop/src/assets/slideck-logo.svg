@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="slideck-bg" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4B9BFF"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="slideck-shine" x1="10" y1="6" x2="34" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="22" fill="url(#slideck-bg)"/>
+  <circle cx="24" cy="24" r="22" fill="url(#slideck-shine)"/>
+  <!-- Stylized rounded presentation slide frame -->
+  <rect x="11" y="13.5" width="26" height="18" rx="4" stroke="#FFFFFF" stroke-width="2.2" fill="rgba(255,255,255,0.14)"/>
+  <!-- Soundwave bars inside the slide -->
+  <line x1="18" y1="20" x2="18" y2="25" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="22" y1="17.5" x2="22" y2="27.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="26" y1="19" x2="26" y2="26" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="30" y1="20.8" x2="30" y2="24.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Minimalist slide stand / podium base -->
+  <line x1="24" y1="31.5" x2="24" y2="35.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="18.5" y1="35.5" x2="29.5" y2="35.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

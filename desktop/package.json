@@ -1,0 +1,66 @@
+{
+  "name": "slideck-desktop",
+  "productName": "Slideck",
+  "version": "1.0.0",
+  "description": "Hands-free, 100% offline voice-controlled PDF presentation studio for Windows.",
+  "author": "Dev-Liss",
+  "license": "MIT",
+  "main": "src/main.js",
+  "scripts": {
+    "prepare-assets": "node scripts/prepare-assets.js",
+    "start": "npm run prepare-assets && electron .",
+    "dist:win": "npm run prepare-assets && electron-builder --win nsis --x64",
+    "dist:dir": "npm run prepare-assets && electron-builder --win --x64 --dir"
+  },
+  "dependencies": {
+    "pdfjs-dist": "3.11.174",
+    "vosk-browser": "0.0.8"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.devliss.slideck",
+    "productName": "Slideck",
+    "copyright": "Copyright © 2026 Slideck Contributors",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/models",
+        "to": "models",
+        "filter": [
+          "**/*.tar.gz"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Slideck-Setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Slideck",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    }
+  }
+}

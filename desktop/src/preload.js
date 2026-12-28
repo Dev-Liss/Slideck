@@ -1,0 +1,22 @@
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("slideckDesktop", {
+  minimize: () => ipcRenderer.send("window:minimize"),
+  toggleMaximize: () => ipcRenderer.send("window:toggle-maximize"),
+  close: () => ipcRenderer.send("window:close"),
+  isMaximized: () => ipcRenderer.invoke("window:is-maximized"),
+  setFullscreen: (enabled) => ipcRenderer.invoke("window:set-fullscreen", enabled),
+  openPdfDialog: () => ipcRenderer.invoke("dialog:open-pdf"),
+  getAppInfo: () => ipcRenderer.invoke("app:get-info"),
+  openExternal: (url) => ipcRenderer.invoke("shell:open-external", url),
+  onMaximizeChanged: (callback) => {
+    const listener = (_event, isMaximized) => callback(isMaximized);
+    ipcRenderer.on("window:maximize-changed", listener);
+    return () => ipcRenderer.removeListener("window:maximize-changed", listener);
+  },
+  onFullscreenChanged: (callback) => {
+    const listener = (_event, isFullscreen) => callback(isFullscreen);
+    ipcRenderer.on("window:fullscreen-changed", listener);
+    return () => ipcRenderer.removeListener("window:fullscreen-changed", listener);
+  }
+});
