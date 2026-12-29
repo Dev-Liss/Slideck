@@ -6,12 +6,14 @@ const {
   protocol,
   session,
   shell,
-  Menu
+  Menu,
+  utilityProcess
 } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
-const MODEL_FILENAME = "vosk-model-small-en-us-0.15.tar.gz";
+const MODEL_DIRNAME =
+  "sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8";
 
 // Register app:// as a secure, standard origin so getUserMedia, Web Workers,
 // AudioWorklet, localStorage, and fetch() all work identically in dev & .exe.
@@ -39,9 +41,7 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".ico": "image/x-icon",
-  ".wasm": "application/wasm",
-  ".gz": "application/gzip",
-  ".tar": "application/x-tar"
+  ".wasm": "application/wasm"
 };
 
 function getModelsDir() {
@@ -51,8 +51,19 @@ function getModelsDir() {
   return path.join(__dirname, "..", "resources", "models");
 }
 
-function getModelFilePath() {
-  return path.join(getModelsDir(), MODEL_FILENAME);
+function getModelDirPath() {
+  return path.join(getModelsDir(), MODEL_DIRNAME);
+}
+
+function isModelAvailable() {
+  const dir = getModelDirPath();
+  if (!fs.existsSync(dir)) return false;
+  const entries = fs.readdirSync(dir);
+  const hasEncoder = entries.some((f) => /^encoder.*\.onnx$/i.test(f));
+  const hasDecoder = entries.some((f) => /^decoder.*\.onnx$/i.test(f));
+  const hasJoiner = entries.some((f) => /^joiner.*\.onnx$/i.test(f));
+  const hasTokens = entries.includes("tokens.txt");
+  return hasEncoder && hasDecoder && hasJoiner && hasTokens;
 }
 
 function createResponseFromFile(filePath) {
@@ -78,7 +89,6 @@ function createResponseFromFile(filePath) {
 
 function registerAppProtocol() {
   const srcRoot = path.resolve(__dirname);
-  const modelsRoot = path.resolve(getModelsDir());
 
   protocol.handle("app", (request) => {
     try {
@@ -86,15 +96,6 @@ function registerAppProtocol() {
       let reqPath = decodeURIComponent(url.pathname);
       if (!reqPath || reqPath === "/") {
         reqPath = "/index.html";
-      }
-
-      if (reqPath.startsWith("/models/")) {
-        const relativeModelPath = reqPath.slice("/models/".length);
-        const resolved = path.resolve(modelsRoot, relativeModelPath);
-        if (!resolved.startsWith(modelsRoot + path.sep) && resolved !== modelsRoot) {
-          return new Response("Forbidden", { status: 403 });
-        }
-        return createResponseFromFile(resolved);
       }
 
       const relativePath = reqPath.replace(/^\/+/, "");
@@ -111,6 +112,89 @@ function registerAppProtocol() {
 }
 
 let mainWindow = null;
+let speechWorker = null;
+let speechInitSent = false;
+let speechStatus = {
+  state: "loading",
+  label: "Loading Engine...",
+  error: "",
+  version: ""
+};
+
+function broadcastSpeechStatus(status) {
+  speechStatus = {
+    state: status.state || "loading",
+    label: status.label || "Loading Engine...",
+    error: status.error || "",
+    version: status.version || speechStatus.version || ""
+  };
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("speech:status", speechStatus);
+  }
+}
+
+function ensureSpeechWorker() {
+  if (speechWorker) return speechWorker;
+
+  const workerPath = path.join(__dirname, "speech-worker.js");
+  const child = utilityProcess.fork(workerPath, [], {
+    serviceName: "SlideckSpeechEngine",
+    stdio: "pipe"
+  });
+
+  if (child.stderr) {
+    child.stderr.on("data", (chunk) => {
+      const text = chunk.toString("utf8").trim();
+      if (text) console.warn("[speech-worker]", text);
+    });
+  }
+
+  child.on("message", (msg) => {
+    if (!msg || !msg.type) return;
+    if (msg.type === "status") {
+      broadcastSpeechStatus(msg);
+    } else if (msg.type === "transcript") {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("speech:transcript", {
+          text: msg.text || "",
+          isFinal: Boolean(msg.isFinal)
+        });
+      }
+    }
+  });
+
+  child.on("exit", (code) => {
+    if (speechWorker === child) {
+      speechWorker = null;
+      speechInitSent = false;
+    }
+    if (code && code !== 0) {
+      broadcastSpeechStatus({
+        state: "error",
+        label: "Engine Error",
+        error: `Speech engine exited unexpectedly (code ${code}).`
+      });
+    }
+  });
+
+  speechWorker = child;
+  return child;
+}
+
+function shutdownSpeechWorker() {
+  if (!speechWorker) return;
+  const child = speechWorker;
+  speechWorker = null;
+  speechInitSent = false;
+  try {
+    child.postMessage({ type: "shutdown" });
+  } catch (_) {}
+  setTimeout(() => {
+    try {
+      child.kill();
+    } catch (_) {}
+  }, 400);
+}
 
 function createMainWindow() {
   const iconPath = path.join(__dirname, "..", "build", "icon.png");
@@ -228,13 +312,12 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle("app:get-info", () => {
-    const modelPath = getModelFilePath();
     return {
       version: app.getVersion(),
       isPackaged: app.isPackaged,
-      modelFileName: MODEL_FILENAME,
-      modelUrl: `app://slideck/models/${MODEL_FILENAME}`,
-      modelAvailable: fs.existsSync(modelPath)
+      engineName: "Sherpa-ONNX",
+      modelName: MODEL_DIRNAME,
+      modelAvailable: isModelAvailable()
     };
   });
 
@@ -243,6 +326,82 @@ function registerIpcHandlers() {
       return shell.openExternal(url);
     }
     return null;
+  });
+
+  // === Native Offline Sherpa-ONNX Speech IPC ===
+  ipcMain.handle("speech:init", (_event, phrases) => {
+    if (!isModelAvailable()) {
+      broadcastSpeechStatus({
+        state: "error",
+        label: "Engine Error",
+        error:
+          "Offline Sherpa-ONNX speech model files were not found. Run npm run prepare-assets."
+      });
+      return speechStatus;
+    }
+
+    const worker = ensureSpeechWorker();
+    const phraseList = Array.isArray(phrases) ? phrases : [];
+
+    if (!speechInitSent) {
+      speechInitSent = true;
+      broadcastSpeechStatus({
+        state: "loading",
+        label: "Loading Engine...",
+        error: ""
+      });
+      worker.postMessage({
+        type: "init",
+        modelDir: getModelDirPath(),
+        userDataDir: app.getPath("userData"),
+        phrases: phraseList
+      });
+    } else if (speechStatus.state === "ready") {
+      worker.postMessage({
+        type: "update-phrases",
+        phrases: phraseList
+      });
+    }
+
+    return speechStatus;
+  });
+
+  ipcMain.handle("speech:get-status", () => speechStatus);
+
+  ipcMain.on("speech:start-session", () => {
+    if (speechWorker) {
+      speechWorker.postMessage({ type: "start-session" });
+    }
+  });
+
+  ipcMain.on("speech:stop-session", () => {
+    if (speechWorker) {
+      speechWorker.postMessage({ type: "stop-session" });
+    }
+  });
+
+  ipcMain.on("speech:reset-stream", () => {
+    if (speechWorker) {
+      speechWorker.postMessage({ type: "reset-stream" });
+    }
+  });
+
+  ipcMain.on("speech:update-phrases", (_event, phrases) => {
+    if (speechWorker && speechInitSent) {
+      speechWorker.postMessage({
+        type: "update-phrases",
+        phrases: Array.isArray(phrases) ? phrases : []
+      });
+    }
+  });
+
+  ipcMain.on("speech:audio-chunk", (_event, payload) => {
+    if (!speechWorker || !payload || !payload.samples) return;
+    speechWorker.postMessage({
+      type: "audio-chunk",
+      samples: payload.samples,
+      sampleRate: payload.sampleRate || 16000
+    });
   });
 }
 
@@ -281,6 +440,10 @@ app.whenReady().then(() => {
       createMainWindow();
     }
   });
+});
+
+app.on("before-quit", () => {
+  shutdownSpeechWorker();
 });
 
 app.on("window-all-closed", () => {

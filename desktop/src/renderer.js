@@ -168,18 +168,18 @@ const state = {
   hudIdleTimer: null,
 
   selectedMicId: "",
-  voskModel: null,
-  voskState: "loading", // "loading" | "ready" | "error"
-  voskError: "",
+  speechState: "loading", // "loading" | "ready" | "error"
+  speechError: "",
+  phraseSyncTimer: null,
 
   // Active audio session (shared cleanly between Voice Test and Presentation)
   audioMode: null, // "test" | "present" | null
   mediaStream: null,
   audioContext: null,
   analyserNode: null,
+  workletNode: null,
   processorNode: null,
   silentGainNode: null,
-  recognizer: null,
   meterRafId: null
 };
 
@@ -294,6 +294,19 @@ function loadPhrasesFromStorage() {
   }
 }
 
+function getAllTriggerPhrases() {
+  return [...state.nextPhrases, ...state.prevPhrases];
+}
+
+function scheduleHotwordsSync() {
+  if (!desktopApi || typeof desktopApi.updateSpeechPhrases !== "function") return;
+  if (state.phraseSyncTimer) clearTimeout(state.phraseSyncTimer);
+  state.phraseSyncTimer = setTimeout(() => {
+    state.phraseSyncTimer = null;
+    desktopApi.updateSpeechPhrases(getAllTriggerPhrases());
+  }, 600);
+}
+
 function savePhrasesToStorage() {
   try {
     localStorage.setItem(
@@ -303,6 +316,7 @@ function savePhrasesToStorage() {
   } catch (err) {
     console.warn("Could not persist phrases:", err);
   }
+  scheduleHotwordsSync();
 }
 
 let feedbackTimer = null;
@@ -820,49 +834,105 @@ window.addEventListener("drop", async (e) => {
 });
 
 // ==========================================================================
-// Microphone Picker, Live Audio Meter & Offline Vosk Speech Engine
+// Microphone Picker, Live Audio Meter & Native Offline Sherpa-ONNX Engine
 // ==========================================================================
 
 function setEngineBadge(status, label) {
-  state.voskState = status;
+  state.speechState = status;
   els.engineStatusBadge.classList.remove("is-loading", "is-ready", "is-error");
   els.engineStatusBadge.classList.add(`is-${status}`);
   els.engineStatusText.textContent = label;
 }
 
+function formatDisplayTranscript(cleanText, maxLen = 68) {
+  if (!cleanText || cleanText.length <= maxLen) return cleanText;
+  const tail = cleanText.slice(-maxLen).trim();
+  const firstSpace = tail.indexOf(" ");
+  const trimmed = firstSpace > 0 && firstSpace < 14 ? tail.slice(firstSpace + 1) : tail;
+  return `…${trimmed}`;
+}
+
+function applySpeechStatus(status) {
+  if (!status) return;
+  const nextState = status.state || "loading";
+  const label =
+    status.label ||
+    (nextState === "ready"
+      ? "Offline Ready"
+      : nextState === "error"
+      ? "Engine Error"
+      : "Loading Engine...");
+
+  state.speechError = status.error || "";
+  setEngineBadge(nextState, label);
+
+  if (nextState === "ready") {
+    if (state.isVoiceTesting && state.audioMode === "test") {
+      if (desktopApi) desktopApi.startSpeechSession();
+      els.voiceTestReadout.classList.remove("is-error");
+      els.voiceTestReadout.textContent = "Listening offline — speak any trigger phrase...";
+    } else if (state.isPresenting) {
+      if (state.audioMode === "present") {
+        if (desktopApi) desktopApi.startSpeechSession();
+        setHudMicStatus("Mic: Listening (Offline)");
+        els.heardText.textContent = "Listening offline...";
+      } else {
+        setHudMicStatus("Mic: Starting...");
+        startAudioSession("present")
+          .then(() => {
+            if (state.isPresenting) {
+              setHudMicStatus("Mic: Listening (Offline)");
+              els.heardText.textContent = "Listening offline...";
+            }
+          })
+          .catch((err) => {
+            console.error("Presentation mic error:", err);
+            setHudMicStatus("Mic: Unavailable (Keyboard Only)", "mic-error");
+            els.heardText.textContent = "Use ← / → arrow keys or swipe to navigate";
+          });
+      }
+    }
+  } else if (nextState === "error") {
+    const errMsg = state.speechError || "Failed to initialize speech engine";
+    els.voiceTestReadout.textContent = `Offline speech engine unavailable: ${errMsg}`;
+    els.voiceTestReadout.classList.add("is-error");
+    if (state.isPresenting) {
+      setHudMicStatus("Mic: Offline Engine Error", "mic-error");
+      els.heardText.textContent = "Use ← / → arrow keys or swipe to navigate";
+    }
+  }
+}
+
 async function initOfflineSpeechModel() {
   setEngineBadge("loading", "Loading Engine...");
   try {
-    const info = desktopApi
-      ? await desktopApi.getAppInfo()
-      : {
-          version: "1.0.0",
-          modelUrl: "app://slideck/models/vosk-model-small-en-us-0.15.tar.gz",
-          modelAvailable: true
-        };
-
-    if (els.modalAppVersion && info.version) {
-      els.modalAppVersion.textContent = `Slideck Desktop v${info.version} · 100% Offline Vosk & PDF Engine`;
+    if (!desktopApi) {
+      throw new Error("Desktop speech bridge is unavailable.");
     }
 
-    if (!info.modelAvailable) {
-      throw new Error("Offline speech model file not found in app resources.");
+    const info = await desktopApi.getAppInfo();
+    if (els.modalAppVersion && info && info.version) {
+      els.modalAppVersion.textContent = `Slideck Desktop v${info.version} · 100% Offline Sherpa-ONNX & PDF Engine`;
     }
 
-    if (!window.Vosk || typeof window.Vosk.createModel !== "function") {
-      throw new Error("Offline Vosk WASM library failed to load.");
-    }
+    desktopApi.onSpeechStatus((status) => {
+      applySpeechStatus(status);
+    });
 
-    const model = await window.Vosk.createModel(info.modelUrl, -1);
-    state.voskModel = model;
-    state.voskError = "";
-    setEngineBadge("ready", "Offline Ready");
+    desktopApi.onSpeechTranscript((payload) => {
+      if (!payload || !payload.text || !state.audioMode) return;
+      handleRecognizedText(payload.text, state.audioMode);
+    });
+
+    const initialStatus = await desktopApi.initSpeechEngine(getAllTriggerPhrases());
+    applySpeechStatus(initialStatus);
   } catch (err) {
-    console.error("Offline speech model load error:", err);
-    state.voskError = err && err.message ? err.message : "Failed to initialize speech engine";
-    setEngineBadge("error", "Engine Error");
-    els.voiceTestReadout.textContent = `Offline speech engine unavailable: ${state.voskError}`;
-    els.voiceTestReadout.classList.add("is-error");
+    console.error("Offline speech engine init error:", err);
+    applySpeechStatus({
+      state: "error",
+      label: "Engine Error",
+      error: err && err.message ? err.message : "Failed to initialize speech engine"
+    });
   }
 }
 
@@ -904,7 +974,7 @@ els.micSelect.addEventListener("change", async () => {
   } catch (_) {}
 
   if (state.isVoiceTesting) {
-    await stopAudioSession();
+    stopAudioSession();
     await startVoiceTest();
   }
 });
@@ -927,6 +997,18 @@ function stopAudioSession() {
   }
   setMeterLevel(0);
 
+  if (desktopApi && typeof desktopApi.stopSpeechSession === "function") {
+    desktopApi.stopSpeechSession();
+  }
+
+  if (state.workletNode) {
+    try {
+      state.workletNode.port.onmessage = null;
+      state.workletNode.disconnect();
+    } catch (_) {}
+    state.workletNode = null;
+  }
+
   if (state.processorNode) {
     try {
       state.processorNode.onaudioprocess = null;
@@ -947,13 +1029,6 @@ function stopAudioSession() {
       state.silentGainNode.disconnect();
     } catch (_) {}
     state.silentGainNode = null;
-  }
-
-  if (state.recognizer) {
-    try {
-      state.recognizer.remove();
-    } catch (_) {}
-    state.recognizer = null;
   }
 
   if (state.mediaStream) {
@@ -979,12 +1054,13 @@ function handleRecognizedText(rawText, mode) {
   const clean = normalizePhrase(rawText);
   if (!clean) return;
 
+  const display = formatDisplayTranscript(clean);
   if (mode === "present") {
-    els.heardText.textContent = `Heard: "${clean}"`;
+    els.heardText.textContent = `Heard: "${display}"`;
     wakePresentationHud();
   } else if (mode === "test") {
     els.voiceTestReadout.classList.remove("is-error");
-    els.voiceTestReadout.textContent = `Heard: "${clean}"`;
+    els.voiceTestReadout.textContent = `Heard: "${display}"`;
   }
 
   const now = Date.now();
@@ -999,11 +1075,9 @@ function handleRecognizedText(rawText, mode) {
 
   state.lastTriggerTime = now;
 
-  // Flush current utterance buffer so partial speech doesn't repeat after cooldown
-  if (state.recognizer && typeof state.recognizer.retrieveFinalResult === "function") {
-    try {
-      state.recognizer.retrieveFinalResult();
-    } catch (_) {}
+  // Reset the streaming utterance so the matched phrase never re-triggers after cooldown
+  if (desktopApi && typeof desktopApi.resetSpeechStream === "function") {
+    desktopApi.resetSpeechStream();
   }
 
   if (mode === "present") {
@@ -1063,7 +1137,12 @@ async function startAudioSession(mode) {
   // Refresh device labels now that mic permission is active
   populateMicrophones();
 
-  const audioContext = new AudioContext();
+  let audioContext;
+  try {
+    audioContext = new AudioContext({ sampleRate: 16000 });
+  } catch (_) {
+    audioContext = new AudioContext();
+  }
   if (audioContext.state === "suspended") {
     await audioContext.resume();
   }
@@ -1073,9 +1152,13 @@ async function startAudioSession(mode) {
   analyser.fftSize = 256;
   source.connect(analyser);
 
+  const silentGain = audioContext.createGain();
+  silentGain.gain.value = 0;
+
   state.mediaStream = mediaStream;
   state.audioContext = audioContext;
   state.analyserNode = analyser;
+  state.silentGainNode = silentGain;
   state.audioMode = mode;
 
   // Drive live level meter in Studio Voice Test mode
@@ -1096,38 +1179,63 @@ async function startAudioSession(mode) {
     state.meterRafId = requestAnimationFrame(updateMeter);
   }
 
-  // Attach offline Vosk recognizer if loaded
-  if (state.voskModel && state.voskModel.ready) {
-    const recognizer = new state.voskModel.KaldiRecognizer(audioContext.sampleRate);
-    recognizer.on("partialresult", (msg) => {
-      const partial = msg && msg.result ? msg.result.partial : "";
-      if (partial) handleRecognizedText(partial, mode);
-    });
-    recognizer.on("result", (msg) => {
-      const text = msg && msg.result ? msg.result.text : "";
-      if (text) handleRecognizedText(text, mode);
-    });
+  // Start native Sherpa-ONNX streaming session if ready
+  if (desktopApi && state.speechState === "ready") {
+    desktopApi.startSpeechSession();
+  }
 
-    const processor = audioContext.createScriptProcessor(4096, 1, 1);
-    const silentGain = audioContext.createGain();
-    silentGain.gain.value = 0;
+  // Prefer off-main-thread AudioWorklet for jitter-free 16 kHz PCM streaming
+  let workletAttached = false;
+  if (audioContext.audioWorklet) {
+    try {
+      await audioContext.audioWorklet.addModule("audio-worklet.js");
+      if (state.audioContext !== audioContext || state.audioMode !== mode) {
+        return;
+      }
 
+      const workletNode = new AudioWorkletNode(
+        audioContext,
+        "slideck-pcm-processor",
+        {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          channelCount: 1,
+          processorOptions: { chunkMs: 100 }
+        }
+      );
+
+      workletNode.port.onmessage = (event) => {
+        if (!state.audioMode || state.speechState !== "ready" || !desktopApi) return;
+        const msg = event.data;
+        if (msg && msg.samples && msg.samples.length > 0) {
+          desktopApi.sendAudioChunk(msg.samples, msg.sampleRate || audioContext.sampleRate);
+        }
+      };
+
+      source.connect(workletNode);
+      workletNode.connect(silentGain);
+      silentGain.connect(audioContext.destination);
+      state.workletNode = workletNode;
+      workletAttached = true;
+    } catch (err) {
+      console.warn("AudioWorklet unavailable, falling back to ScriptProcessor:", err);
+    }
+  }
+
+  if (!workletAttached) {
+    const processor = audioContext.createScriptProcessor(2048, 1, 1);
     processor.onaudioprocess = (event) => {
-      if (!state.recognizer) return;
-      try {
-        state.recognizer.acceptWaveform(event.inputBuffer);
-      } catch (err) {
-        console.warn("acceptWaveform error:", err);
+      if (!state.audioMode || state.speechState !== "ready" || !desktopApi) return;
+      const channelData = event.inputBuffer.getChannelData(0);
+      if (channelData && channelData.length > 0) {
+        desktopApi.sendAudioChunk(new Float32Array(channelData), audioContext.sampleRate);
       }
     };
 
     source.connect(processor);
     processor.connect(silentGain);
     silentGain.connect(audioContext.destination);
-
-    state.recognizer = recognizer;
     state.processorNode = processor;
-    state.silentGainNode = silentGain;
   }
 }
 
@@ -1138,7 +1246,7 @@ async function startVoiceTest() {
   els.voiceTestLabel.textContent = "Stop Test";
   els.voiceTestReadout.classList.remove("is-error", "is-matched");
   els.voiceTestReadout.textContent =
-    state.voskState === "ready"
+    state.speechState === "ready"
       ? "Listening offline — speak any trigger phrase..."
       : "Mic active (waiting for offline speech engine)...";
 
@@ -1312,7 +1420,7 @@ async function enterPresentation() {
 
   renderStageSlide(state.currentPage, 0);
 
-  if (state.voskState === "ready") {
+  if (state.speechState === "ready") {
     setHudMicStatus("Mic: Starting...");
     els.heardText.textContent = "Listening offline...";
     try {
@@ -1325,7 +1433,7 @@ async function enterPresentation() {
       setHudMicStatus("Mic: Unavailable (Keyboard Only)", "mic-error");
       els.heardText.textContent = "Use ← / → arrow keys or swipe to navigate";
     }
-  } else if (state.voskState === "loading") {
+  } else if (state.speechState === "loading") {
     setHudMicStatus("Mic: Engine Loading...", "mic-unavailable");
     els.heardText.textContent = "Keyboard navigation active while offline model finishes loading";
   } else {

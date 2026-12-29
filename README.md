@@ -23,7 +23,7 @@ Slideck/
 
 ### Features
 - **Native 2-Pane Studio Workspace:** Custom frameless desktop titlebar, drag-and-drop PDF loader, live slide preview canvas, and clickable bottom thumbnail filmstrip.
-- **100% Offline Streaming Speech Recognition:** Bundles an on-device Vosk English speech model (`vosk-model-small-en-us-0.15`) and local `pdf.js` — zero internet connection, zero API keys, and your slides never leave your machine.
+- **100% Offline Streaming Speech Recognition:** Bundles an on-device Sherpa-ONNX streaming neural speech model (`sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8`) with dynamic trigger-phrase hotword biasing and local `pdf.js` — zero internet connection, zero API keys, and your slides never leave your machine.
 - **Microphone Picker & Live Voice Test:** Choose your exact headset or lapel microphone, watch live audio input levels, and test voice trigger matching directly in the studio before presenting.
 - **Custom Voice Triggers:** Add, inline-edit, delete (with Undo), or reset "Next" and "Previous" spoken phrases with a built-in 2.5-second anti-skip cooldown.
 - **Fullscreen Presentation Stage:** Floating auto-hiding HUD with live heard transcript, green slide-counter trigger flash, keyboard shortcuts (`→`/`Space`/`PgDn`, `←`/`PgUp`, `Esc`), and 1:1 horizontal swipe gestures.
@@ -37,7 +37,7 @@ npm install
 npm start
 ```
 
-> On the first run, `npm run prepare-assets` automatically copies local `pdf.js` + `vosk-browser` into `desktop/src/vendor/` and downloads the ~40 MB offline Vosk English model into `desktop/resources/models/` (gitignored).
+> On the first run, `npm run prepare-assets` automatically copies local `pdf.js` into `desktop/src/vendor/` and downloads the ~101 MB offline Sherpa-ONNX English streaming speech model into `desktop/resources/models/` (gitignored).
 
 ### Build Windows Installer (`Slideck-Setup.exe`)
 

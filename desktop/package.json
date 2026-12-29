@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "pdfjs-dist": "3.11.174",
-    "vosk-browser": "0.0.8"
+    "sherpa-onnx-node": "^2.0.4"
   },
   "devDependencies": {
     "electron": "^35.2.0",
@@ -28,6 +28,12 @@
       "output": "dist",
       "buildResources": "build"
     },
+    "npmRebuild": false,
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/sherpa-onnx-node/**/*",
+      "**/node_modules/sherpa-onnx-win-x64/**/*"
+    ],
     "files": [
       "src/**/*",
       "package.json"
@@ -37,7 +43,8 @@
         "from": "resources/models",
         "to": "models",
         "filter": [
-          "**/*.tar.gz"
+          "**/*.onnx",
+          "**/tokens.txt"
         ]
       }
     ],
