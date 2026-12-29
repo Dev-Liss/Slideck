@@ -12,6 +12,7 @@ const MIN_COOLDOWN_MS = 0;
 const MAX_COOLDOWN_MS = 10000;
 const COOLDOWN_STEP_MS = 500;
 const HUD_IDLE_DELAY_MS = 3500;
+const HUD_COOLDOWN_RING_CIRCUMFERENCE = 2 * Math.PI * 6;
 
 // Configure local offline PDF.js worker
 if (window.pdfjsLib) {
@@ -170,6 +171,8 @@ const state = {
   isVoiceTesting: false,
   cooldownMs: DEFAULT_COOLDOWN_MS,
   lastTriggerTime: 0,
+  hudCooldownRafId: null,
+  hudCooldownFlashTimer: null,
   hudIdleTimer: null,
 
   selectedMicId: "",
@@ -255,6 +258,9 @@ const els = {
   hudMicDot: document.getElementById("hud-mic-dot"),
   micStatus: document.getElementById("mic-status"),
   heardText: document.getElementById("heard-text"),
+  hudCooldownWidget: document.getElementById("hud-cooldown-widget"),
+  hudCooldownRing: document.getElementById("hud-cooldown-ring"),
+  hudCooldownText: document.getElementById("hud-cooldown-text"),
   stagePrevBtn: document.getElementById("stage-prev-btn"),
   stageNextBtn: document.getElementById("stage-next-btn"),
   slideCounter: document.getElementById("slide-counter"),
@@ -1243,6 +1249,11 @@ function handleRecognizedText(rawText, mode) {
     if (matchedNext) nextSlide();
     else prevSlide();
     flashSlideCounter();
+    if (state.cooldownMs > 0) {
+      startHudCooldownCountdown();
+    } else {
+      syncHudCooldownWidget();
+    }
   } else if (mode === "test") {
     const label = matchedNext
       ? `Matched Next: "${matchedNext}"`
@@ -1449,12 +1460,118 @@ function applySlideTransform(x) {
   els.slideCanvas.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
 }
 
+function isCooldownActive() {
+  return (
+    state.cooldownMs > 0 &&
+    state.lastTriggerTime > 0 &&
+    Date.now() - state.lastTriggerTime < state.cooldownMs
+  );
+}
+
+function stopHudCooldownCountdown() {
+  if (state.hudCooldownRafId !== null) {
+    cancelAnimationFrame(state.hudCooldownRafId);
+    state.hudCooldownRafId = null;
+  }
+  if (state.hudCooldownFlashTimer !== null) {
+    clearTimeout(state.hudCooldownFlashTimer);
+    state.hudCooldownFlashTimer = null;
+  }
+  if (els.hudCooldownWidget) {
+    els.hudCooldownWidget.classList.remove("is-just-ready");
+  }
+}
+
+function syncHudCooldownWidget({ justFinished = false } = {}) {
+  if (!els.hudCooldownWidget || !els.hudCooldownText || !els.hudCooldownRing) return;
+
+  const widget = els.hudCooldownWidget;
+  const ring = els.hudCooldownRing;
+  const textEl = els.hudCooldownText;
+
+  widget.classList.remove("is-ready", "is-cooling", "is-off");
+
+  if (state.cooldownMs <= 0) {
+    widget.classList.add("is-off");
+    textEl.textContent = "Cooldown Off";
+    widget.title = "Voice trigger cooldown is turned off";
+    ring.style.strokeDasharray = "";
+    ring.style.strokeDashoffset = "0";
+    return;
+  }
+
+  const remainingMs =
+    state.lastTriggerTime > 0
+      ? Math.max(0, state.cooldownMs - (Date.now() - state.lastTriggerTime))
+      : 0;
+
+  ring.style.strokeDasharray = HUD_COOLDOWN_RING_CIRCUMFERENCE.toFixed(2);
+
+  if (remainingMs > 0) {
+    const ratio = clamp(remainingMs / state.cooldownMs, 0, 1);
+    const offset = HUD_COOLDOWN_RING_CIRCUMFERENCE * (1 - ratio);
+    const remainingSec = (Math.ceil(remainingMs / 100) / 10).toFixed(1);
+
+    widget.classList.add("is-cooling");
+    textEl.textContent = `Wait · ${remainingSec}s`;
+    widget.title = `Voice trigger cooldown active: ${remainingSec}s remaining`;
+    ring.style.strokeDashoffset = offset.toFixed(2);
+    return;
+  }
+
+  const label = formatCooldownLabel(state.cooldownMs);
+  widget.classList.add("is-ready");
+  textEl.textContent = `Ready · ${label}`;
+  widget.title = `Voice triggers ready (${label} cooldown)`;
+  ring.style.strokeDashoffset = "0";
+
+  if (justFinished) {
+    widget.classList.add("is-just-ready");
+    if (state.hudCooldownFlashTimer !== null) {
+      clearTimeout(state.hudCooldownFlashTimer);
+    }
+    state.hudCooldownFlashTimer = setTimeout(() => {
+      state.hudCooldownFlashTimer = null;
+      widget.classList.remove("is-just-ready");
+    }, 420);
+  }
+}
+
+function startHudCooldownCountdown() {
+  stopHudCooldownCountdown();
+  if (!state.isPresenting || state.cooldownMs <= 0) {
+    syncHudCooldownWidget();
+    return;
+  }
+
+  wakePresentationHud();
+
+  const tick = () => {
+    if (!state.isPresenting) {
+      state.hudCooldownRafId = null;
+      return;
+    }
+
+    const remainingMs = Math.max(0, state.cooldownMs - (Date.now() - state.lastTriggerTime));
+    if (remainingMs > 0) {
+      syncHudCooldownWidget();
+      state.hudCooldownRafId = requestAnimationFrame(tick);
+    } else {
+      state.hudCooldownRafId = null;
+      syncHudCooldownWidget({ justFinished: true });
+      wakePresentationHud();
+    }
+  };
+
+  tick();
+}
+
 function wakePresentationHud() {
   if (!state.isPresenting) return;
   els.presentationStage.classList.remove("hud-idle");
   if (state.hudIdleTimer) clearTimeout(state.hudIdleTimer);
   state.hudIdleTimer = setTimeout(() => {
-    if (state.isPresenting) {
+    if (state.isPresenting && !isCooldownActive()) {
       els.presentationStage.classList.add("hud-idle");
     }
   }, HUD_IDLE_DELAY_MS);
@@ -1568,6 +1685,8 @@ async function enterPresentation() {
 
   state.isPresenting = true;
   state.lastTriggerTime = 0;
+  stopHudCooldownCountdown();
+  syncHudCooldownWidget();
 
   els.studioShell.classList.add("hidden");
   els.presentationStage.classList.remove("hidden");
@@ -1606,6 +1725,7 @@ async function exitPresentation({ skipFullscreenExit = false } = {}) {
 
   state.isPresenting = false;
   state.stagePendingPage = null;
+  stopHudCooldownCountdown();
 
   if (state.hudIdleTimer) {
     clearTimeout(state.hudIdleTimer);

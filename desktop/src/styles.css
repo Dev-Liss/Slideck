@@ -1385,7 +1385,7 @@ button:disabled {
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(860px, calc(100vw - 24px));
+  width: min(960px, calc(100vw - 24px));
   background: var(--stage-hud-bg);
   backdrop-filter: blur(26px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1396,7 +1396,7 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   font-size: 13px;
   z-index: 20;
   opacity: 1;
@@ -1461,6 +1461,90 @@ button:disabled {
 
 .mic-unavailable {
   color: var(--stage-mic-unavail);
+}
+
+/* Presentation HUD Cooldown Counter Widget */
+.hud-cooldown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 112px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--stage-hud-muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.hud-cooldown-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.hud-cooldown-track {
+  stroke: rgba(255, 255, 255, 0.18);
+}
+
+.hud-cooldown-ring {
+  stroke: var(--emerald-flash);
+  stroke-linecap: round;
+  stroke-dasharray: 37.7;
+  stroke-dashoffset: 0;
+  transition: stroke 0.2s ease;
+}
+
+.hud-cooldown.is-ready {
+  border-color: rgba(74, 222, 128, 0.26);
+  background: rgba(74, 222, 128, 0.09);
+  color: #dcfce7;
+}
+
+.hud-cooldown.is-just-ready {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(74, 222, 128, 0.22);
+  color: var(--emerald-flash);
+  transform: scale(1.04);
+}
+
+.hud-cooldown.is-cooling {
+  border-color: rgba(251, 191, 36, 0.42);
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+}
+
+.hud-cooldown.is-cooling .hud-cooldown-ring {
+  stroke: #fbbf24;
+}
+
+.hud-cooldown.is-off {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(203, 213, 225, 0.72);
+}
+
+.hud-cooldown.is-off .hud-cooldown-ring {
+  stroke: rgba(203, 213, 225, 0.35);
+  stroke-dasharray: 4 3.5;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-cooldown.is-just-ready {
+    transform: none;
+  }
 }
 
 .hud-nav-btn {

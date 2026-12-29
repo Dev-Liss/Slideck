@@ -598,6 +598,40 @@
 
         <span id="heard-text">Listening offline...</span>
 
+        <div
+          id="hud-cooldown-widget"
+          class="hud-cooldown is-ready"
+          role="status"
+          title="Voice trigger cooldown status"
+        >
+          <svg
+            class="hud-cooldown-svg"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle
+              class="hud-cooldown-track"
+              cx="8"
+              cy="8"
+              r="6"
+              stroke-width="2"
+            />
+            <circle
+              id="hud-cooldown-ring"
+              class="hud-cooldown-ring"
+              cx="8"
+              cy="8"
+              r="6"
+              stroke-width="2"
+              transform="rotate(-90 8 8)"
+            />
+          </svg>
+          <span id="hud-cooldown-text" class="hud-cooldown-text">
+            Ready &middot; 2.5s
+          </span>
+        </div>
+
         <div class="hud-group hud-controls-group">
           <button
             type="button"
