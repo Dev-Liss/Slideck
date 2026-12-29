@@ -814,6 +814,192 @@ button:disabled {
   gap: 14px;
 }
 
+/* Trigger Cooldown Control */
+.cooldown-card {
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cooldown-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cooldown-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-slate);
+  cursor: pointer;
+}
+
+.cooldown-label svg {
+  width: 14px;
+  height: 14px;
+  color: var(--blue-deep);
+  flex-shrink: 0;
+}
+
+.cooldown-stepper {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 7px;
+  border: 1px solid var(--border-input);
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.cooldown-step-btn {
+  width: 24px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: var(--text-slate);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.cooldown-step-btn:hover:not(:disabled) {
+  background: var(--blue-soft);
+  color: var(--blue-deep);
+}
+
+.cooldown-step-btn:disabled {
+  opacity: 0.35;
+}
+
+.cooldown-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  border-left: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  padding: 0 6px 0 4px;
+  height: 26px;
+}
+
+.cooldown-input {
+  width: 34px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-navy);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding: 0 2px 0 0;
+}
+
+.cooldown-input:focus {
+  outline: none;
+}
+
+.cooldown-input::-webkit-inner-spin-button,
+.cooldown-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cooldown-stepper:focus-within {
+  border-color: var(--blue-primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+.cooldown-unit {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cooldown-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cooldown-slider {
+  --slider-pct: 25%;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  margin: 4px 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--blue-primary) 0%,
+    var(--blue-primary) var(--slider-pct),
+    var(--border-subtle) var(--slider-pct),
+    var(--border-subtle) 100%
+  );
+  cursor: pointer;
+}
+
+.cooldown-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--blue-deep);
+  box-shadow: 0 1px 4px rgba(14, 34, 61, 0.22);
+  transition: transform 0.1s var(--ease-press), box-shadow 0.14s ease;
+}
+
+.cooldown-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.32);
+}
+
+.cooldown-slider:active::-webkit-slider-thumb {
+  transform: scale(1.04);
+}
+
+.cooldown-presets {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cooldown-preset-btn {
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: #ffffff;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.cooldown-preset-btn:hover {
+  border-color: rgba(59, 130, 246, 0.35);
+  color: var(--text-navy);
+}
+
+.cooldown-preset-btn.is-active {
+  background: var(--blue-soft);
+  border-color: rgba(37, 99, 235, 0.32);
+  color: var(--blue-deep);
+}
+
 .phrase-group-label {
   display: inline-flex;
   align-items: center;

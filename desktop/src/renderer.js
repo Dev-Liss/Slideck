@@ -6,7 +6,11 @@ const DEFAULT_NEXT_PHRASES = ["next slide", "let's move on"];
 const DEFAULT_PREV_PHRASES = ["previous slide", "go back"];
 const PHRASES_STORAGE_KEY = "slideck_phrases_v1";
 const MIC_STORAGE_KEY = "slideck_mic_device_v1";
-const TRIGGER_COOLDOWN_MS = 2500;
+const COOLDOWN_STORAGE_KEY = "slideck_cooldown_ms_v1";
+const DEFAULT_COOLDOWN_MS = 2500;
+const MIN_COOLDOWN_MS = 0;
+const MAX_COOLDOWN_MS = 10000;
+const COOLDOWN_STEP_MS = 500;
 const HUD_IDLE_DELAY_MS = 3500;
 
 // Configure local offline PDF.js worker
@@ -164,6 +168,7 @@ const state = {
 
   isPresenting: false,
   isVoiceTesting: false,
+  cooldownMs: DEFAULT_COOLDOWN_MS,
   lastTriggerTime: 0,
   hudIdleTimer: null,
 
@@ -218,6 +223,13 @@ const els = {
   voiceTestBtn: document.getElementById("voice-test-btn"),
   voiceTestLabel: document.getElementById("voice-test-label"),
   voiceTestReadout: document.getElementById("voice-test-readout"),
+
+  triggersSub: document.getElementById("triggers-sub"),
+  cooldownDecBtn: document.getElementById("cooldown-dec-btn"),
+  cooldownIncBtn: document.getElementById("cooldown-inc-btn"),
+  cooldownInput: document.getElementById("cooldown-input"),
+  cooldownSlider: document.getElementById("cooldown-slider"),
+  cooldownPresetBtns: Array.from(document.querySelectorAll(".cooldown-preset-btn")),
 
   nextInput: document.getElementById("next-input"),
   prevInput: document.getElementById("prev-input"),
@@ -428,8 +440,155 @@ function resetDefaultPhrases() {
   state.lastDeleted = null;
   savePhrasesToStorage();
   renderPhraseLists();
-  showPhraseFeedback("Restored default trigger phrases.");
+  setCooldownMs(DEFAULT_COOLDOWN_MS);
+  showPhraseFeedback(
+    `Restored default phrases and ${formatCooldownLabel(DEFAULT_COOLDOWN_MS)} cooldown.`
+  );
 }
+
+// ==========================================================================
+// Trigger Cooldown Storage & Controls
+// ==========================================================================
+
+function normalizeCooldownMs(ms) {
+  const num = Number(ms);
+  if (!Number.isFinite(num)) return DEFAULT_COOLDOWN_MS;
+  const clamped = clamp(num, MIN_COOLDOWN_MS, MAX_COOLDOWN_MS);
+  return Math.round(clamped / 100) * 100;
+}
+
+function formatCooldownSecondsValue(ms) {
+  const sec = ms / 1000;
+  return Number.isInteger(sec) ? String(sec) : sec.toFixed(1);
+}
+
+function formatCooldownLabel(ms) {
+  if (ms <= 0) return "Off";
+  return `${formatCooldownSecondsValue(ms)}s`;
+}
+
+function loadCooldownFromStorage() {
+  try {
+    const raw = localStorage.getItem(COOLDOWN_STORAGE_KEY);
+    if (raw === null) return;
+    state.cooldownMs = normalizeCooldownMs(Number(raw));
+  } catch (err) {
+    console.warn("Could not load saved cooldown:", err);
+  }
+}
+
+function saveCooldownToStorage() {
+  try {
+    localStorage.setItem(COOLDOWN_STORAGE_KEY, String(state.cooldownMs));
+  } catch (err) {
+    console.warn("Could not persist cooldown:", err);
+  }
+}
+
+function syncCooldownUi({ skipInput = false } = {}) {
+  const ms = state.cooldownMs;
+  const sec = ms / 1000;
+
+  if (els.triggersSub) {
+    els.triggersSub.textContent =
+      ms <= 0
+        ? "No cooldown · saved locally"
+        : `${formatCooldownLabel(ms)} cooldown · saved locally`;
+  }
+
+  if (els.cooldownSlider) {
+    els.cooldownSlider.value = String(sec);
+    const sliderSec = Number(els.cooldownSlider.value);
+    const maxSec = MAX_COOLDOWN_MS / 1000;
+    const minSec = MIN_COOLDOWN_MS / 1000;
+    const pct =
+      maxSec > minSec ? ((sliderSec - minSec) / (maxSec - minSec)) * 100 : 0;
+    els.cooldownSlider.style.setProperty("--slider-pct", `${pct.toFixed(1)}%`);
+  }
+
+  if (els.cooldownInput && !skipInput) {
+    els.cooldownInput.value = formatCooldownSecondsValue(ms);
+  }
+
+  if (els.cooldownDecBtn) {
+    els.cooldownDecBtn.disabled = ms <= MIN_COOLDOWN_MS;
+  }
+  if (els.cooldownIncBtn) {
+    els.cooldownIncBtn.disabled = ms >= MAX_COOLDOWN_MS;
+  }
+
+  els.cooldownPresetBtns.forEach((btn) => {
+    const presetMs = Math.round(Number(btn.dataset.cooldown) * 1000);
+    const isActive = presetMs === ms;
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+function setCooldownMs(nextMs, { skipInput = false } = {}) {
+  state.cooldownMs = normalizeCooldownMs(nextMs);
+  saveCooldownToStorage();
+  syncCooldownUi({ skipInput });
+}
+
+if (els.cooldownSlider) {
+  els.cooldownSlider.addEventListener("input", () => {
+    setCooldownMs(Number(els.cooldownSlider.value) * 1000);
+  });
+}
+
+if (els.cooldownDecBtn) {
+  els.cooldownDecBtn.addEventListener("click", () => {
+    setCooldownMs(state.cooldownMs - COOLDOWN_STEP_MS);
+  });
+}
+
+if (els.cooldownIncBtn) {
+  els.cooldownIncBtn.addEventListener("click", () => {
+    setCooldownMs(state.cooldownMs + COOLDOWN_STEP_MS);
+  });
+}
+
+if (els.cooldownInput) {
+  els.cooldownInput.addEventListener("input", () => {
+    const raw = els.cooldownInput.value.trim();
+    if (raw === "" || raw === ".") return;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return;
+    const clampedSec = clamp(parsed, MIN_COOLDOWN_MS / 1000, MAX_COOLDOWN_MS / 1000);
+    setCooldownMs(clampedSec * 1000, { skipInput: true });
+  });
+
+  const commitCooldownInput = () => {
+    const raw = els.cooldownInput.value.trim();
+    if (raw === "") {
+      syncCooldownUi();
+      return;
+    }
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) {
+      syncCooldownUi();
+      return;
+    }
+    setCooldownMs(parsed * 1000);
+  };
+
+  els.cooldownInput.addEventListener("change", commitCooldownInput);
+  els.cooldownInput.addEventListener("blur", commitCooldownInput);
+  els.cooldownInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commitCooldownInput();
+      els.cooldownInput.blur();
+    }
+  });
+}
+
+els.cooldownPresetBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setCooldownMs(Number(btn.dataset.cooldown) * 1000);
+  });
+});
 
 function renderSinglePhraseList(listEl, phrases, type) {
   listEl.innerHTML = "";
@@ -1064,7 +1223,7 @@ function handleRecognizedText(rawText, mode) {
   }
 
   const now = Date.now();
-  if (now - state.lastTriggerTime < TRIGGER_COOLDOWN_MS) return;
+  if (state.cooldownMs > 0 && now - state.lastTriggerTime < state.cooldownMs) return;
 
   const matchedNext = state.nextPhrases.find((p) => clean.includes(p));
   const matchedPrev = !matchedNext
@@ -1621,7 +1780,9 @@ document.addEventListener("keydown", (e) => {
 // ==========================================================================
 
 loadPhrasesFromStorage();
+loadCooldownFromStorage();
 renderPhraseLists();
+syncCooldownUi();
 syncDeckUi();
 populateMicrophones();
 initOfflineSpeechModel();
