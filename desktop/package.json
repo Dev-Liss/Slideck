@@ -9,7 +9,7 @@
   "scripts": {
     "prepare-assets": "node scripts/prepare-assets.js",
     "start": "npm run prepare-assets && electron .",
-    "dist:win": "npm run prepare-assets && electron-builder --win nsis --x64",
+    "dist:win": "npm run prepare-assets && electron-builder --win nsis --x64 --publish never",
     "dist:dir": "npm run prepare-assets && electron-builder --win --x64 --dir"
   },
   "dependencies": {

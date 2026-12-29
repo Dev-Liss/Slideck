@@ -2,8 +2,9 @@
 
 const GITHUB_REPO = "Dev-Liss/Slideck";
 const INSTALLER_NAME = "Slideck-Setup.exe";
-const FALLBACK_DOWNLOAD_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/${INSTALLER_NAME}`;
+const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 const RELEASES_API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+const ALL_RELEASES_API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=10`;
 
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 const prefersReducedMotion = () => reducedMotionQuery.matches;
@@ -238,22 +239,55 @@ function formatBytes(bytes) {
   return `${mb.toFixed(0)} MB`;
 }
 
+function findExeAsset(release) {
+  const assets = Array.isArray(release && release.assets) ? release.assets : [];
+  return (
+    assets.find((a) => a.name && a.name.toLowerCase() === INSTALLER_NAME.toLowerCase()) ||
+    assets.find((a) => a.name && a.name.toLowerCase().endsWith(".exe")) ||
+    null
+  );
+}
+
 async function hydrateLatestRelease() {
   const downloadLinks = document.querySelectorAll(".js-download-link");
   const releaseMetaEls = document.querySelectorAll(".js-release-meta");
+  const headers = { Accept: "application/vnd.github+json" };
 
   try {
-    const res = await fetch(RELEASES_API_URL, {
-      headers: { Accept: "application/vnd.github+json" }
-    });
-    if (!res.ok) return;
+    let release = null;
+    const res = await fetch(RELEASES_API_URL, { headers });
 
-    const release = await res.json();
+    if (res.ok) {
+      release = await res.json();
+    } else if (res.status === 404) {
+      // Fallback to listing releases (e.g. if only a prerelease exists)
+      const listRes = await fetch(ALL_RELEASES_API_URL, { headers });
+      if (listRes.ok) {
+        const releases = await listRes.json();
+        if (Array.isArray(releases)) {
+          release =
+            releases.find((r) => !r.draft && findExeAsset(r)) ||
+            releases.find((r) => !r.draft) ||
+            null;
+        }
+      }
+
+      if (!release) {
+        // No published release exists yet — link to Releases page instead of a 404 URL
+        downloadLinks.forEach((link) => {
+          link.setAttribute("href", RELEASES_PAGE_URL);
+          link.removeAttribute("download");
+          link.setAttribute("target", "_blank");
+          link.setAttribute("rel", "noopener noreferrer");
+        });
+        return;
+      }
+    } else {
+      return;
+    }
+
     const tag = release.tag_name || "";
-    const assets = Array.isArray(release.assets) ? release.assets : [];
-    const exeAsset =
-      assets.find((a) => a.name && a.name.toLowerCase() === INSTALLER_NAME.toLowerCase()) ||
-      assets.find((a) => a.name && a.name.toLowerCase().endsWith(".exe"));
+    const exeAsset = findExeAsset(release);
 
     if (exeAsset && exeAsset.browser_download_url) {
       downloadLinks.forEach((link) => {
@@ -262,7 +296,8 @@ async function hydrateLatestRelease() {
       });
     } else {
       downloadLinks.forEach((link) => {
-        link.setAttribute("href", FALLBACK_DOWNLOAD_URL);
+        link.setAttribute("href", release.html_url || RELEASES_PAGE_URL);
+        link.removeAttribute("download");
       });
     }
 
