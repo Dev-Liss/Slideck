@@ -6,7 +6,7 @@ A 100% offline, voice-controlled PDF presentation studio for Windows — organiz
 
 ```text
 Slideck/
-├── web/                  # Slideck Web — static product showcase hosted on GitHub Pages
+├── web/                  # Slideck Web — static product showcase hosted on Cloudflare Pages
 │   ├── index.html
 │   ├── style.css
 │   ├── main.js
@@ -16,7 +16,7 @@ Slideck/
 │   ├── scripts/
 │   ├── build/
 │   └── src/
-└── .github/workflows/    # Automated GitHub Pages deploy & Windows .exe release pipelines
+└── .github/workflows/    # Automated Windows .exe release pipeline
 ```
 
 ## Slideck Desktop (`desktop/`)
@@ -50,7 +50,7 @@ The installer is generated at `desktop/dist/Slideck-Setup.exe`.
 
 ## Slideck Web (`web/`)
 
-Static product showcase website designed for **GitHub Pages**. All interactive app features have been moved to `desktop/`; the web showcase links directly to the latest `Slideck-Setup.exe` GitHub Release download URL so visitors download the installer directly from the website.
+Static product showcase website hosted on **Cloudflare Pages** at [slideck-presentations.pages.dev](https://slideck-presentations.pages.dev/). All interactive app features have been moved to `desktop/`; the web showcase links directly to the latest `Slideck-Setup.exe` GitHub Release download URL so visitors download the installer directly from the website.
 
 ### Preview Locally
 
@@ -62,9 +62,9 @@ Then open `http://localhost:8000`.
 
 ## Automated Deployment & Releases
 
-1. **GitHub Pages (`deploy-web.yml`):**
-   - Enable **Settings → Pages → Source: GitHub Actions** once in the repository settings.
-   - Pushing changes under `web/` to `main` automatically deploys Slideck Web.
+1. **Cloudflare Pages (`web/`):**
+   - Connected directly to this repository (`main` branch, build output directory `web`).
+   - Pushing changes under `web/` to `main` automatically deploys Slideck Web to [https://slideck-presentations.pages.dev/](https://slideck-presentations.pages.dev/).
 2. **Windows `.exe` Releases (`release-desktop.yml`):**
    - Push a version tag (e.g., `git tag v1.0.0 && git push origin v1.0.0`) or trigger the workflow manually from the **Actions** tab.
    - GitHub Actions builds `Slideck-Setup.exe` with the offline speech model bundled and publishes it to **GitHub Releases**, automatically updating the direct download button on Slideck Web.
