@@ -1,6 +1,7 @@
 # Local planning and reference resources
 Resources/
-.agents/
+.agents/*
+!.agents/environment.json
 
 # Desktop dependencies, generated vendor files, offline models, and build artifacts
 desktop/node_modules/
